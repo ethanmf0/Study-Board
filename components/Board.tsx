@@ -15,8 +15,20 @@ import Progress from "./Progress";
 import type { RevisionIndexItem } from "@/lib/revision";
 import { fmtDay, fmtDayTime, fmtTime, daysUntil } from "./format";
 
-const TABS = ["Today", "Progress", "Week", "Assessments", "Lectures", "Revise", "Topics", "Readings", "Marks", "More"] as const;
-type Tab = (typeof TABS)[number];
+import Shell, { TABS, type Tab } from "./Shell";
+
+const SUBTITLE: Record<Tab, string> = {
+  Today: "Your plan, next deadline and what's due this week",
+  Progress: "Notes, understanding, practice and deadlines at a glance",
+  Week: "Classes and deadlines for the week",
+  Assessments: "Every assessment, with dates and status",
+  Lectures: "Lecture slides from Moodle and their notes",
+  Revise: "Notes, flashcards, questions and quizzes",
+  Topics: "Your subtopic ratings and topic tracker",
+  Readings: "Assigned readings and summaries",
+  Marks: "Released marks",
+  More: "Office hours and commitments",
+};
 
 function useTicks(key: string) {
   const [done, setDone] = useState<Record<string, boolean>>({});
@@ -56,25 +68,24 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
       .map((b) => ({ id: `oh-${d.title}-${b}`, d, when: b })));
 
   return (
-    <main className="wide">
-      <header className="brand">
-        <div>
-          <h1 className="wordmark">STUDY<span>BOARD</span></h1>
-          <p className="sub">{db && data.lastSync ? <>Synced {fmtDayTime(data.lastSync.at)}</> : <>Updated {fmtTime(data.generatedAt)}</>} · UCL 2026/27</p>
-        </div>
-        <a className="iconbtn" href="/settings">Settings</a>
+    <Shell active={tab} onSelect={setTab}
+      status={db && data.lastSync ? <>Synced {fmtDayTime(data.lastSync.at)}</> : <>Updated {fmtTime(data.generatedAt)}</>}>
+      <header className="page-head">
+        <p className="eyebrow">UCL 2026/27 · {db && data.lastSync ? <>synced {fmtDayTime(data.lastSync.at)}</> : <>updated {fmtTime(data.generatedAt)}</>}</p>
+        <h1>{tab}</h1>
+        <p className="sub">{SUBTITLE[tab]}</p>
       </header>
       {data.demo && !data.tokenProblem && <p className="banner">SAMPLE DATA — nothing here is real. Configure DATABASE_URL and MOODLE_TOKEN (see Settings).</p>}
       {data.errors.map((e) => <p key={e} className="banner warn">{e}</p>)}
       {data.tokenProblem && <p className="banner"><a href="/connect-moodle">Fix the Moodle connection →</a></p>}
 
-      <nav>{TABS.map((t) => (
-        <button key={t} className={t === tab ? "active" : ""} onClick={() => setTab(t)}>{t}</button>
-      ))}</nav>
-
       {tab === "Today" && (
-        <>
+        <div className="split">
+          <div className="split-main">
           <DayView data={data} />
+          {db ? <Plan /> : <TodoLive startNow={startNow} bookNow={bookNow} done={done} toggle={toggle} />}
+          </div>
+          <div className="split-side">
           {next ? (
             <section className="card hero">
               <div className="big" suppressHydrationWarning>{daysUntil(next.due)}</div>
@@ -85,19 +96,6 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
               </div>
             </section>
           ) : <section className="card"><p>{data.tokenProblem ? "Deadlines will show here once your Moodle key works." : "No upcoming deadlines found."}</p></section>}
-          {db ? <Plan /> : (
-            <section className="card">
-              <h3>To do</h3>
-              {startNow.map((d) => (
-                <Check key={`s-${d.title}`} id={`start-${d.title}`} done={done} toggle={toggle} text={`Start: ${d.title}`} side={`due ${fmtDay(d.due)}`} />
-              ))}
-              {bookNow.map(({ id, d }) => (
-                <Check key={id} id={id} done={done} toggle={toggle} text={`Book office hours for ${d.course}`} side={`${d.title.slice(0, 24)}…`} />
-              ))}
-              {startNow.length + bookNow.length === 0 && <p className="muted">Nothing urgent. Good day to get ahead.</p>}
-              <p className="muted small">Connect a database for a full daily study plan.</p>
-            </section>
-          )}
           {thisWeek.length > 0 && (
             <section className="card">
               <h3>Due this week</h3>
@@ -112,7 +110,8 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
               ))}
             </section>
           )}
-        </>
+          </div>
+        </div>
       )}
 
       {tab === "Progress" && (db ? <Progress /> : <NeedsDb what="Progress charts" />)}
@@ -124,12 +123,31 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
       {tab === "Readings" && (db ? <Readings /> : <LiveReadings data={data} />)}
       {tab === "Marks" && <Marks data={data} />}
       {tab === "More" && (db ? <More data={data} /> : <NeedsDb what="Office hours and commitments" />)}
-    </main>
+    </Shell>
   );
 }
 
 export function NeedsDb({ what }: { what: string }) {
   return <section className="card"><p className="muted">{what} need the database. Set DATABASE_URL (see docs/SETUP.md).</p></section>;
+}
+
+type Upcoming = BoardData["deadlines"][number];
+function TodoLive({ startNow, bookNow, done, toggle }: {
+  startNow: Upcoming[]; bookNow: { id: string; d: Upcoming; when: string }[]; done: Record<string, boolean>; toggle: (id: string) => void;
+}) {
+  return (
+    <section className="card">
+      <h3>To do</h3>
+      {startNow.map((d) => (
+        <Check key={`s-${d.title}`} id={`start-${d.title}`} done={done} toggle={toggle} text={`Start: ${d.title}`} side={`due ${fmtDay(d.due)}`} />
+      ))}
+      {bookNow.map(({ id, d }) => (
+        <Check key={id} id={id} done={done} toggle={toggle} text={`Book office hours for ${d.course}`} side={`${d.title.slice(0, 24)}…`} />
+      ))}
+      {startNow.length + bookNow.length === 0 && <p className="muted">Nothing urgent. Good day to get ahead.</p>}
+      <p className="muted small">Connect a database for a full daily study plan.</p>
+    </section>
+  );
 }
 
 function Check({ id, text, side, done, toggle }: {

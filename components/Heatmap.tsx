@@ -100,7 +100,7 @@ function ModuleMap({ module, rows, names }: { module: string; rows: Subtopic[]; 
       <div className="hm-detail">
         {shown ? (
           <>
-            <p><b>{shown.subtopic}</b> <span className="badge" style={{ background: lvColor(shown.level), color: (shown.level ?? 0) >= 4 ? "#140a05" : "var(--ink)" }}>
+            <p><b>{shown.subtopic}</b> <span className="badge" style={{ background: lvColor(shown.level), color: (shown.level ?? 0) >= 4 ? "#160b2e" : "var(--ink)" }}>
               {shown.level ? `${shown.level} · ${shown.status || names[shown.level]}` : "not rated"}</span></p>
             <p className="small muted">{shown.main_topic}{shown.last_reviewed ? ` · last reviewed ${shown.last_reviewed}` : ""}</p>
             {shown.description && <p className="small">{shown.description}</p>}
