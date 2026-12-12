@@ -49,13 +49,13 @@ export default function ConnectMoodle({ base, envKey }: { base: string; envKey: 
       <p className="muted">To get a new key, use a laptop with Chrome or Edge.</p>
       <section className="card">
         <h3>1. Open the Moodle sign-in</h3>
-        <p>Press <strong>F12</strong> to open developer tools and click the <strong>Console</strong> tab. Keep it open, then click:</p>
+        <p>Press <strong>F12</strong> to open developer tools and click the <strong>Console</strong> tab. Click the ⚙ (Console settings) and tick <strong>Preserve log</strong>, otherwise the line you need disappears when the page changes. Keep it open, then click:</p>
         <p><a href={launch}>Sign in to Moodle for Study Board</a></p>
         <p className="muted small">Sign in with UCL if asked. The page may go blank or offer to open the Moodle app. Cancel that.</p>
       </section>
       <section className="card">
         <h3>2. Copy the red line</h3>
-        <p>In the Console you&apos;ll see a red line starting <code>Failed to launch &apos;moodlemobile://token=</code>. Right-click it, copy it, come back here and paste it below.</p>
+        <p>In the Console you&apos;ll see a red line starting <code>Failed to launch &apos;moodlemobile://token=</code>. Right-click it, choose <strong>Copy</strong> (or Copy message), press the browser&apos;s Back button to return to this page, and paste it below. Not there? Check the Console filter is set to show Errors, then try step 1 again.</p>
         <textarea className="paste" rows={4} value={pasted} onChange={(e) => { setPasted(e.target.value); setResult(null); }} placeholder="Paste the whole red line here" />
       </section>
       {pasted && (
