@@ -167,9 +167,13 @@ function upcomingSeminars(events: Awaited<ReturnType<typeof fetchTimetable>>): S
 }
 
 // Moodle and the timetable load independently: one failing never hides the other.
+const withTimeout = <T,>(p: Promise<T>, ms: number, what: string) =>
+  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${what} took longer than ${ms / 1000}s`)), ms))]);
+
 export async function safeLoadBoard(): Promise<BoardData> {
   try {
-    return await loadBoard();
+    // Never hang the page: a stuck database or Moodle call becomes a visible error instead.
+    return await withTimeout(loadBoard(), 25000, hasDb() ? "Reading the database" : "Reading Moodle");
   } catch (e) {
     if (hasDb()) {
       const b = sampleBoard();

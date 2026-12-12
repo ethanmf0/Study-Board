@@ -7,7 +7,7 @@ secret fields, never into a chat, an issue or a commit.
 
 Use **Supabase** or **Neon** (both have free tiers). Create **two** databases: one for production, one for development/preview.
 
-- **Supabase:** New project (region: London `eu-west-2` if offered). Project Settings → Database → Connection string → **Transaction pooler** (port 6543). Replace `[YOUR-PASSWORD]` with the database password you set. Optional: also copy the **Direct** connection string for `DATABASE_MIGRATION_URL`.
+- **Supabase:** New project (region: London `eu-west-2` if offered). Connect → Direct → **Session pooler** (host `aws-…pooler.supabase.com`, port **5432**). Not the transaction pooler (6543): it stalls with this app's database driver. Replace `[YOUR-PASSWORD]` with the database password you set. Optional: also copy the **Direct** connection string for `DATABASE_MIGRATION_URL`.
 - **Neon:** New project, then use the **pooled** connection string (host contains `-pooler`). A Neon *branch* is a convenient dev database.
 
 Free-tier notes: Supabase pauses projects after a week without activity (the daily cron keeps it active) and allows 500 MB, far more than this app needs (lecture files stay on Moodle).

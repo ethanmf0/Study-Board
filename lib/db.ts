@@ -1,5 +1,6 @@
 // PostgreSQL access. One pooled client per server instance.
-// Works with Supabase (use the pooler URL, port 6543), Neon, or any Postgres.
+// Works with Supabase (use the SESSION pooler URL, port 5432 on the pooler host), Neon, or any Postgres.
+// Supabase's transaction pooler (port 6543) can stall on pipelined queries from this driver, so avoid it.
 // When DATABASE_URL is not set the app still runs in "live" mode (like the original), and
 // features that need storage say so instead of failing.
 import postgres from "postgres";
@@ -17,7 +18,7 @@ export function db(): Sql {
       max: Number(process.env.DATABASE_POOL_MAX ?? 3),
       idle_timeout: 20,
       connect_timeout: 15,
-      prepare: false, // required for transaction-mode poolers (Supabase 6543, PgBouncer)
+      prepare: false, // safe with every pooler mode
       onnotice: () => {},
       types: { bigint: postgres.BigInt },
       transform: { undefined: null },
