@@ -1,26 +1,21 @@
 # Study Board
 
-A private, mobile-friendly dashboard for UCL Moodle: deadlines with "start by" dates, seminars from the timetable feed, new readings, marks, office-hours reminders and voice notes.
+A private academic system for one UCL student (BSc Social Sciences with Data Science, 2026/27), covering
+SOCS0030, MATH0045, POLS0007 and SOCS0024. Built on the open structure of `8aaroo/study-board`, with a database,
+automatic Moodle sync and change detection, a lecture library, generated lecture notes, topic mastery tracking,
+practice with feedback, a daily planner, a daily email and a Claude (MCP) connector.
 
-## Settings (Vercel → Project → Settings → Environment Variables)
+- **Setup:** [docs/SETUP.md](docs/SETUP.md)
+- **How it works:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- **Status:** [docs/IMPLEMENTATION_PROGRESS.md](docs/IMPLEMENTATION_PROGRESS.md)
+- **Audit of the original:** [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md)
+- **Note format:** [notes/README.md](notes/README.md)
+- **Configuration:** [.env.example](.env.example)
 
-| Name | What |
-| --- | --- |
-| `MOODLE_TOKEN` | Moodle mobile web service key (moodle.ucl.ac.uk/user/managetoken.php) |
-| `TIMETABLE_ICS_URL` | Private timetable calendar (.ics) link |
-| `BOARD_PASSCODE` | Passcode to open the board |
-| `STUDY_DAYS` | Optional, default `Tue,Thu,Sun` |
-| `MOODLE_BASE_URL` | Optional, default `https://moodle.ucl.ac.uk` |
+Secrets are set only in Vercel / GitHub secrets. Never commit them. AI generation and email are off until you enable them.
 
-Secrets are only ever set in Vercel. Never commit them.
-
-Without `MOODLE_TOKEN` the board shows sample data. Without `BOARD_PASSCODE` a production deploy refuses to serve.
-
-`GET /api/board` returns the same data as JSON (passcode cookie required).
-
-## Local
-
-```
+```bash
 npm install
-npm run dev
+npm run dev     # live/sample mode without a database
+npm test
 ```

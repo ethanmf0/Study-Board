@@ -1,4 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "nextjs"
+  "framework": "nextjs",
+  "buildCommand": "npm run vercel-build",
+  "crons": [
+    { "path": "/api/cron/tick?slot=early", "schedule": "10 4 * * *" },
+    { "path": "/api/cron/tick?slot=morning", "schedule": "10 7 * * *" },
+    { "path": "/api/cron/tick?slot=afternoon", "schedule": "10 13 * * *" },
+    { "path": "/api/cron/tick?slot=evening", "schedule": "10 19 * * *" }
+  ]
 }

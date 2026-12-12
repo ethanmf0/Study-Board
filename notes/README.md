@@ -1,39 +1,59 @@
-# Revision notes: how to write them
+# Lecture notes: format and standards
 
-One file per lecture: `notes/<id>.md`. Convert with:
+Notes reach the board in three ways. All use the same Markdown format.
 
-    python3 -I scripts/notes2json.py LISTING_DIR notes/<id>.md
+1. **Automatic (AI batch).** When AI generation is enabled, the daily batch writes notes from the Moodle slides, worksheets and solutions and saves them to the database. The exact instructions are in `lib/ai/prompts.ts` (`NOTE_FORMAT`, `notesSystemPrompt`).
+2. **Claude connector (MCP).** In a Claude chat with the Study Board connector, ask Claude to read a lecture (`lecture_inventory`, `read_lecture_file`) and save notes with `save_lecture_note`. Same format and quality checks.
+3. **In this repository.** Write `notes/<id>.md`, convert it with `python3 -I scripts/notes2json.py LISTING_DIR notes/<id>.md`, and commit `data/revision/<id>.json`. `LISTING_DIR` holds `<MODULE>.json` saved from `/api/read?module=<MODULE>` (used to link file names to Moodle).
 
-`LISTING_DIR` holds `<MODULE>.json` saved from `/api/read?module=<MODULE>`. The script writes `data/revision/<id>.json`; the build merges them. See `scripts/notes2json.py` for the file format (front matter plus `## Summary / Key ideas / Notes / Flashcards / Questions / Quiz`).
+Lecture ids look like `MATH0045-lecture-3` or `SOCS0030-week-4`. Use the id the Lectures tab (or `lecture_inventory`) shows, so notes attach to the right lecture.
 
 ## Who the notes are for
 
-Read `lib/student-profile.ts` first. In short: a first-year UCL BSc Social Sciences with Data Science student (SOCS0030, MATH0045, POLS0007, SOCS0024).
+Read `lib/student-profile.ts`. In short: a first-year UCL BSc Social Sciences with Data Science student taking SOCS0030 (Economics I), MATH0045 (Calculus and Linear Algebra), POLS0007 (Principles of Social Science Research) and SOCS0024 (Sociology). They want notes that are concise but complete, analytical, visual, step by step for maths, with worked examples and the reason *why* each idea holds. Their background (school qualifications) is set in Settings and added to the prompt.
+
+## File format
+
+```
+---
+id: MATH0045-lecture-3
+course: MATH0045
+week: Week 3
+title: Matrix multiplication and inverses
+lecturer: Name as on the slides (optional)
+kind: lecture
+sources: slide file; slide file
+related: worksheet file; solutions file
+---
+## Summary
+- 3–6 bullets
+## Key ideas
+- 6–12 bullets
+## Notes
+(full notes: structure below)
+## Topics
+- Topic :: subtopic; subtopic; subtopic
+## Flashcards
+- front :: back                                  (15–25)
+## Questions
+- exam-style question :: full model answer        (5–8)
+## Quiz
+- question | *correct | wrong | wrong :: why      (8–10; never use " | " inside text)
+```
+
+Maths uses LaTeX: `$...$` inline and `$$...$$` on its own lines. The board renders it with KaTeX.
 
 ## Required structure of `## Notes`
 
-1. **Prerequisites box.** Start with a `>` callout listing what the lecture builds on. Tag each item:
-   - 🟢 A-level Maths
-   - 🔵 A-level Further Maths
-   - 🟠 new at university (taught here)
-   - 🔁 an earlier lecture (give its title)
-2. **The big picture.** Why the topic matters to an engineer and architect, and where it shows up in buildings, structures and design.
-3. **One section per concept or slide problem, covering everything on the slides.** For each:
-   - *What you already know*: link to the A-level version.
-   - *What's new*: notation and terminology defined properly.
-   - The derivation step by step, with no skipped algebra.
-   - A `> **Why it works**` callout giving the intuition behind the maths.
-   - A worked example with numbers and units, plus the physical meaning of the result.
-4. **⚠️ Common mistakes and misconceptions.**
-5. **Assumptions and limitations** of each model.
-6. **Connections** across maths, engineering, architecture and computational design (MATLAB, Python, Rhino/Grasshopper).
-7. **Try it in MATLAB or Python**, where useful. Use a fenced code block, then explain it line by line. Assume no advanced programming.
-8. **Course notation, exactly:** copy symbols, subscripts, sign conventions and units as they appear on the slides. Mention a textbook alternative at most once, then use the lecturer's form.
-9. **Practice problems:** include the module's worksheet and tutorial problems for that lecture, each with the question first, a "try it first" prompt, then the official solution worked step by step. Link the worksheet and solution files under `related`.
-10. Where the slides have errors or typos, mark them with ⚠️ and give the correct version. Never silently change a fact.
+Overview → Learning objectives → Prerequisites callout (🟢 school level, 🟠 new at university, 🔁 earlier lecture) → Key concepts (one subsection per concept, everything on the slides, lecturer's notation, full derivations, a "Why it works" callout, a worked example) → Common misconceptions → Assumptions and limitations → Connections (other lectures, the other three modules, data science) → Try it in Python (where useful) → Worksheet and tutorial problems → Exam relevance → Further revision.
 
-## Flashcards, questions and quiz
+## Honesty rules
 
-- **Flashcards:** 15–25 per lecture. Mix definitions, "Why …?" cards, formula-with-meaning cards and common-mistake cards.
-- **Questions:** 5–8 exam-style questions, with full model answers that show the steps.
-- **Quiz:** 8–10 multiple choice. Use plausible distractors based on real misconceptions, and explain why the answer is right.
+- **Official vs AI solutions.** Reproduce an official solution only from a provided solution file, labelled "**Official solution** (from <file>)". Anything else is labelled "**AI-generated solution — not an official answer**".
+- **Never invent** lecturer statements, exam dates, weightings or exam scope. If the slides don't say it, the notes don't either.
+- Slide errors are marked ⚠️ with the correction; facts are never silently changed.
+- Readings: keep the author's claims separate from interpretation (see `readingSystemPrompt`).
+
+## Quality gate
+
+`lib/notes/parse.ts` (`validateNote`) rejects notes with Notes under 4,000 characters, fewer than 10 flashcards, 3 questions or 5 quiz items, or a malformed quiz. It warns below the targets above. Notes are re-flagged when Moodle replaces the slides they were written from.

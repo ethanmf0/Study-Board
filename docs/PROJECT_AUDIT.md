@@ -55,7 +55,7 @@ Features found that were not in the prompt's list: the "Listen" button (text-to-
 
 `core_webservice_get_site_info`, `core_enrol_get_users_courses`, `mod_assign_get_assignments`, `core_calendar_get_action_events_by_timesort`, `core_course_get_contents`, `gradereport_overview_get_course_grades`, plus `webservice/pluginfile.php` downloads with the token.
 
-All of these are in Moodle's standard `moodle_mobile_app` service. Which functions **UCL actually enables** can only be confirmed with a real token: `core_webservice_get_site_info` returns the list of functions the token may call. My version checks that list on the Connect Moodle page (see `docs/ARCHITECTURE.md` §Moodle) instead of assuming.
+All of these are in Moodle's standard `moodle_mobile_app` service. Which functions **UCL actually enables** can only be confirmed with a real token: `core_webservice_get_site_info` returns the list of functions the token may call. This version records that list on every sync and shows any missing functions on the Settings page and the board banner (see `docs/ARCHITECTURE.md`, Moodle sync) instead of assuming.
 
 ## 5. Hosting, database and scheduling requirements
 

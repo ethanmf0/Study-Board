@@ -1,0 +1,28 @@
+# Optional hourly backup for the automation "tick" (Vercel Hobby crons run only once a day each).
+# The tick is idempotent: each step checks whether it is due, so extra calls are harmless.
+# Needs two repository secrets (GitHub: Settings -> Secrets and variables -> Actions):
+#   BOARD_URL          e.g. https://your-board.vercel.app   (no trailing slash)
+#   BOARD_CRON_SECRET  the same value as CRON_SECRET in Vercel (only works for /api/cron/*)
+# Without them the job does nothing. Scheduled workflows run only on the default branch.
+name: tick
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Call /api/cron/tick
+        env:
+          BOARD_URL: ${{ secrets.BOARD_URL }}
+          CRON: ${{ secrets.BOARD_CRON_SECRET }}
+        run: |
+          if [ -z "$BOARD_URL" ] || [ -z "$CRON" ]; then echo "Secrets not set; skipping."; exit 0; fi
+          code=$(curl -sS -o /tmp/out.json -w '%{http_code}' --max-time 320 -H "Authorization: Bearer $CRON" "$BOARD_URL/api/cron/tick?slot=github")
+          echo "HTTP $code"
+          # Print only step statuses (never the whole body).
+          python3 -c "import json;d=json.load(open('/tmp/out.json'));print({k:(v.get('status') if isinstance(v,dict) else v) for k,v in (d.get('steps') or d).items()})" || true
+          [ "$code" -lt 400 ]

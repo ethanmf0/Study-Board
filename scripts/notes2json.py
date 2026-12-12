@@ -1,4 +1,4 @@
-# Convert an authored lecture note (notes/<id>.md) into data/revision/<id>.json.
+# Convert a hand-written lecture note lecture note (notes/<id>.md) into data/revision/<id>.json.
 # Usage: python3 -I scripts/notes2json.py LISTING_DIR notes/<id>.md ...
 # LISTING_DIR holds <MODULE>.json files saved from /api/read?module=<MODULE>, used to turn file names into Moodle links.
 #
@@ -16,6 +16,7 @@
 #   ## Summary            - bullet per line
 #   ## Key ideas          - bullet per line
 #   ## Notes              free Markdown: the full lecture notes
+#   ## Topics             - topic :: subtopic; subtopic   (optional; feeds the topic tracker)
 #   ## Flashcards         - term :: definition
 #   ## Questions          - question :: model answer
 #   ## Quiz               - question | *correct option | option | option :: why
@@ -41,7 +42,7 @@ for path in files:
     text = open(path, encoding="utf8").read()
     head, body = re.match(r"---\n(.*?)\n---\n(.*)", text, re.S).groups()
     meta = dict(re.match(r"(\w+):\s*(.*)", l).groups() for l in head.splitlines() if l.strip())
-    parts = {k.strip().lower(): v for k, v in re.findall(r"^## (Summary|Key ideas|Notes|Flashcards|Questions|Quiz)\s*\n(.*?)(?=^## (?:Summary|Key ideas|Notes|Flashcards|Questions|Quiz)\s*$|\Z)", body, re.S | re.M)}
+    parts = {k.strip().lower(): v for k, v in re.findall(r"^## (Summary|Key ideas|Notes|Topics|Flashcards|Questions|Quiz)\s*\n(.*?)(?=^## (?:Summary|Key ideas|Notes|Topics|Flashcards|Questions|Quiz)\s*$|\Z)", body, re.S | re.M)}
     bullets = lambda k: [l[2:].strip() for l in parts.get(k, "").splitlines() if l.startswith("- ")]
     pairs = lambda k: [tuple(x.strip() for x in b.split(" :: ", 1)) for b in bullets(k)]
     L = links(meta["course"])
@@ -63,6 +64,7 @@ for path in files:
              seminarQuestions=[dict(question=a, modelAnswer=b) for a, b in pairs("questions")],
              quiz=quiz, sources=[r["name"] for r in refs("sources")], sourceFiles=refs("sources"),
              related=refs("related"), kind=meta.get("kind", "lecture"),
+             topics=[dict(name=n.strip(), subtopics=[x.strip() for x in (rest[0] if rest else '').split(';') if x.strip()]) for n, *rest in (b.split(' :: ', 1) for b in bullets('topics'))],
              created=meta.get("created", datetime.date.today().isoformat()))
     if meta.get("lecturer"):
         w["lecturer"] = meta["lecturer"]

@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from "fs";
 import postgres from "postgres";
 
-const url = process.env.DATABASE_URL;
+const url = process.env.DATABASE_MIGRATION_URL || process.env.DATABASE_URL;
 if (!url) {
   console.log("migrate: DATABASE_URL not set, skipping");
   process.exit(0);

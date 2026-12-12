@@ -7,7 +7,11 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
-    "prebuild": "node scripts/merge-revision.mjs"
+    "prebuild": "node scripts/merge-revision.mjs",
+    "vercel-build": "node scripts/migrate.mjs && npm run build",
+    "db:migrate": "node scripts/migrate.mjs",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

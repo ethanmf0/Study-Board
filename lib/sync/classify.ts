@@ -28,7 +28,7 @@ export function classify(input: { filename?: string; itemName: string; sectionNa
 export function parseWeek(...names: (string | undefined)[]): number | null {
   for (const raw of names) {
     if (!raw) continue;
-    const m = raw.match(/\b(?:teaching\s+)?w(?:ee)?k\.?\s*(\d{1,2})\b/i) ?? raw.match(/\bW(\d{1,2})\b/);
+    const m = raw.match(/(?<![a-z])(?:teaching\s+)?w(?:ee)?k\.?[\s_-]*(\d{1,2})(?!\d)/i) ?? raw.match(/(?<![A-Za-z0-9])W(\d{1,2})(?![0-9A-Za-z])/);
     if (m) return Number(m[1]);
   }
   return null;
@@ -38,7 +38,7 @@ export function parseWeek(...names: (string | undefined)[]): number | null {
 export function parseLectureNo(...names: (string | undefined)[]): number | null {
   for (const raw of names) {
     if (!raw) continue;
-    const m = raw.match(/\b(?:lecture|lect?)\.?\s*(\d{1,2})\b/i) ?? raw.match(/\bL(\d{1,2})\b/);
+    const m = raw.match(/(?<![a-z])(?:lecture|lect?)\.?[\s_-]*(\d{1,2})(?!\d)/i) ?? raw.match(/(?<![A-Za-z0-9])L(\d{1,2})(?![0-9A-Za-z])/);
     if (m) return Number(m[1]);
   }
   return null;
