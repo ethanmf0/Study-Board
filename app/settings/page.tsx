@@ -1,6 +1,8 @@
 import { headers } from "next/headers";
 import { apiKeyFor } from "@/lib/auth";
+import { hasDb } from "@/lib/db";
 import CopyField from "@/components/CopyField";
+import SettingsPanel from "@/components/SettingsPanel";
 
 export const dynamic = "force-dynamic";
 
@@ -11,17 +13,21 @@ export default async function Settings() {
   return (
     <main>
       <h1>Settings</h1>
+      <p className="small"><a href="/">← Back to board</a></p>
+      {hasDb()
+        ? <SettingsPanel />
+        : <section className="card"><p>No database configured (DATABASE_URL). The board runs read-only from Moodle; tracking, planning and automation need the database. See docs/SETUP.md.</p></section>}
       <section className="card">
-        <h3>Claude connector (phone)</h3>
+        <h3>Claude connector (MCP)</h3>
         <p>On claude.ai: Settings → Connectors → Add custom connector. Name it Study Board and use this URL, then sign in with your board passcode.</p>
         <CopyField value={`${o}/mcp`} />
       </section>
       <section className="card">
         <h3>Board API key</h3>
-        <p>For the daily email task. Paste it only into Claude&apos;s secure key form, never into a chat. Changing your passcode changes this key.</p>
+        <p>For scheduled callers (GitHub Actions tick, Claude tasks). Store it only in a secrets field (GitHub repository secret, Claude&apos;s secure key form), never in a chat. Changing your passcode changes this key.</p>
         <CopyField value={key} secret />
       </section>
-      <p><a href="/connect-moodle">Connect Moodle</a> · <a href="/">Back to board</a></p>
+      <p><a href="/connect-moodle">Connect Moodle</a></p>
     </main>
   );
 }

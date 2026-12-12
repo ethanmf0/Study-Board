@@ -84,3 +84,46 @@ code { font-size:13px; background:var(--bg); padding:1px 4px; border-radius:4px;
 .md-lang { position: absolute; top: 4px; right: 8px; font-size: 10px; text-transform: uppercase; opacity: .6; }
 .md-note { margin: 10px 0; padding: 8px 12px; border-left: 4px solid #6366f1; background: rgba(99,102,241,.08); border-radius: 0 8px 8px 0; }
 .md-note > .md > :first-child { margin-top: 0; }
+/* Personal system additions */
+main.wide { max-width:820px; }
+.grow { flex:1; min-width:0; }
+.linkbtn { border:0; background:none; color:var(--accent); font-weight:600; padding:0; cursor:pointer; font-size:inherit; }
+.badge { display:inline-block; font-size:11px; font-weight:700; border-radius:999px; padding:1px 8px; margin-left:6px; background:var(--bg); border:1px solid var(--line); color:var(--muted); vertical-align:middle; }
+.badge.ok { background:#e7f5ec; color:#1e7b45; border-color:#bfe3cc; }
+.badge.man { background:#e8eefb; color:#2f5bb5; border-color:#c6d4f2; }
+.badge.est { background:var(--warn); color:#8a6200; border-color:#ecd9a0; }
+.badge.new { background:#fdecea; color:#b3261e; border-color:#f5c2bd; }
+.p-high { border-left:5px solid #d23c3c; } .p-mid { border-left:5px solid #e0b100; }
+.task { display:grid; grid-template-columns:62px 1fr; gap:10px; padding:9px 0; border-top:1px solid var(--line); }
+.task:first-of-type { border-top:0; } .task.done .grow { text-decoration:line-through; color:var(--muted); } .task.postponed { opacity:.55; }
+.tasktime { font-weight:700; font-size:13px; font-variant-numeric:tabular-nums; }
+.actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; }
+.actions button { border:1px solid var(--line); background:var(--bg); color:var(--ink); border-radius:999px; padding:3px 10px; font-size:12px; }
+.addrow { margin-top:8px; } .addrow .search { flex:1; }
+.form { display:grid; gap:8px; margin:10px 0; }
+.form label { display:grid; gap:3px; font-size:13px; color:var(--muted); }
+input, select, textarea { font:inherit; }
+.form input, .form select, .form textarea, select { font-size:15px; padding:7px 10px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
+.preview { width:100%; height:70vh; border:1px solid var(--line); border-radius:10px; background:#fff; margin:8px 0; }
+.fileacts { display:flex; gap:10px; flex-wrap:wrap; font-size:13px; }
+.fb { border-left:4px solid var(--accent); background:var(--bg); padding:8px 12px; border-radius:0 10px 10px 0; margin:8px 0; }
+.markrow { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+.md-math { overflow-x:auto; overflow-y:hidden; margin:8px 0; }
+.md-note.warn { border-left-color:#e0b100; background:color-mix(in srgb, #e0b100 10%, transparent); }
+.katex { font-size:1.05em; }
+/* Topics */
+.masterybar { display:flex; height:18px; border-radius:999px; overflow:hidden; margin:8px 0; font-size:11px; }
+.masterybar span { display:grid; place-items:center; color:#fff; min-width:18px; }
+.lvl-unassessed { background:#8b96a3; color:#fff; } .lvl-not_understood { background:#d23c3c; color:#fff; } .lvl-developing { background:#e08a00; color:#fff; }
+.lvl-competent { background:#2f6fd6; color:#fff; } .lvl-strong { background:#1e9e5a; color:#fff; }
+.topic { display:flex; gap:10px; flex-wrap:wrap; align-items:center; padding:8px 0; border-top:1px solid var(--line); }
+.topic.top { border-top:0; } .topic:not(.top) { padding-left:14px; }
+.lvls { display:flex; gap:6px; flex-wrap:wrap; }
+.lvlsel { display:grid; gap:1px; } .lvlsel select { font-size:12px; padding:3px 6px; border:0; }
+.weak { display:flex; gap:8px; align-items:center; justify-content:space-between; padding:7px 0; border-top:1px solid var(--line); }
+.weak.done { opacity:.5; }
+.reading { padding:8px 0; border-top:1px solid var(--line); } .reading.done strong { text-decoration:line-through; color:var(--muted); } .reading.skipped { opacity:.5; }
+audio { width:100%; margin:4px 0; }
+.stat { display:grid; grid-template-columns:repeat(auto-fit, minmax(110px, 1fr)); gap:8px; }
+.stat div { background:var(--bg); border-radius:10px; padding:8px; } .stat b { display:block; font-size:20px; }
+table.plain { border-collapse:collapse; width:100%; font-size:13px; } table.plain td, table.plain th { border-top:1px solid var(--line); padding:4px 6px; text-align:left; vertical-align:top; }
