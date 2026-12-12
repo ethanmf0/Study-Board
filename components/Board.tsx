@@ -10,10 +10,11 @@ import Topics from "./Topics";
 import Readings from "./Readings";
 import Marks from "./Marks";
 import More from "./More";
+import Progress from "./Progress";
 import type { RevisionIndexItem } from "@/lib/revision";
 import { fmtDay, fmtDayTime, fmtTime, daysUntil } from "./format";
 
-const TABS = ["Today", "Week", "Assessments", "Lectures", "Revise", "Topics", "Readings", "Marks", "More"] as const;
+const TABS = ["Today", "Progress", "Week", "Assessments", "Lectures", "Revise", "Topics", "Readings", "Marks", "More"] as const;
 type Tab = (typeof TABS)[number];
 
 function useTicks(key: string) {
@@ -55,11 +56,12 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
 
   return (
     <main className="wide">
-      <header className="row">
+      <header className="brand">
         <div>
-          <h1>Study Board</h1>
-          <p className="muted small">{data.name} · {db && data.lastSync ? <>synced {fmtDayTime(data.lastSync.at)}</> : <>updated {fmtTime(data.generatedAt)}</>} · <a href="/settings">Settings</a></p>
+          <h1 className="wordmark">STUDY<span>BOARD</span></h1>
+          <p className="sub">{db && data.lastSync ? <>Synced {fmtDayTime(data.lastSync.at)}</> : <>Updated {fmtTime(data.generatedAt)}</>} · UCL 2026/27</p>
         </div>
+        <a className="iconbtn" href="/settings">Settings</a>
       </header>
       {data.demo && !data.tokenProblem && <p className="banner">SAMPLE DATA — nothing here is real. Configure DATABASE_URL and MOODLE_TOKEN (see Settings).</p>}
       {data.errors.map((e) => <p key={e} className="banner warn">{e}</p>)}
@@ -112,6 +114,7 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
         </>
       )}
 
+      {tab === "Progress" && (db ? <Progress /> : <NeedsDb what="Progress charts" />)}
       {tab === "Week" && <WeekView data={data} />}
       {tab === "Assessments" && (db ? <Assessments /> : <LiveDeadlines data={data} />)}
       {tab === "Lectures" && <Lectures onOpenNote={(id) => { setOpenLecture(id); setTab("Revise"); }} />}

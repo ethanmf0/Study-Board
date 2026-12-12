@@ -2,7 +2,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const { wrong } = await searchParams;
   return (
     <main className="login">
-      <h1>Study Board</h1>
+      <h1 className="wordmark">STUDY<span>BOARD</span></h1>
       <form method="post" action="/api/login">
         <label htmlFor="passcode">Passcode</label>
         <input id="passcode" name="passcode" type="password" autoComplete="current-password" autoFocus required />
