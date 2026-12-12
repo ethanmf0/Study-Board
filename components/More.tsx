@@ -2,7 +2,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { BoardData } from "@/lib/board";
 import { api, MODULE_NAMES } from "./api";
-import VoiceNote from "./VoiceNote";
 
 type OH = { id: number; module_code: string | null; staff_name: string; role: string | null; email: string | null; location: string | null; times: string | null; booking_url: string | null; notes: string | null };
 type C = { id: number; title: string; weekday: number | null; on_date: string | null; start_time: string; end_time: string; location: string | null; active: boolean };
@@ -11,7 +10,6 @@ const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export default function More({ data }: { data: BoardData }) {
   return (
     <>
-      <VoiceNote label="Voice notes" db showModulePicker />
       <OfficeHours />
       <Commitments />
       {!!data.announcements?.length && (

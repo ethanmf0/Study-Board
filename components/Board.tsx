@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
 import type { BoardData } from "@/lib/board";
-import VoiceNote from "./VoiceNote";
 import { DayView, WeekView } from "./Calendar";
 import Revise from "./Revise";
 import Lectures from "./Lectures";
@@ -110,7 +109,6 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
               ))}
             </section>
           )}
-          {!db && <VoiceNote />}
         </>
       )}
 
@@ -121,7 +119,7 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
       {tab === "Topics" && (db ? <Topics onOpenLecture={(id) => { setOpenLecture(id); setTab("Revise"); }} /> : <NeedsDb what="Topic and mastery tracking" />)}
       {tab === "Readings" && (db ? <Readings /> : <LiveReadings data={data} />)}
       {tab === "Marks" && <Marks data={data} />}
-      {tab === "More" && (db ? <More data={data} /> : <><VoiceNote /><NeedsDb what="Office hours, commitments and saved voice recordings" /></>)}
+      {tab === "More" && (db ? <More data={data} /> : <NeedsDb what="Office hours and commitments" />)}
     </main>
   );
 }

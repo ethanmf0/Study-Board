@@ -4,16 +4,13 @@ import { api } from "./api";
 
 type Status = {
   env: { database: boolean; moodleToken: boolean; timetable: boolean; passcode: boolean; cronSecret: boolean;
-    ai: { enabled: boolean; flag: boolean; hasKey: boolean; model: string; lecturesPerDay: number; readingsPerDay: number; monthlyBudgetUsd: number };
     email: { enabled: boolean; provider: string; configured: boolean; toSet: boolean; time: string } };
   counts?: Record<string, number>; site?: { sitename?: string; functions?: string[]; missingFunctions?: string[] } | null;
   lastTick?: { at: string } | null;
   runs?: { id: number; kind: string; trigger: string; started_at: string; status: string; errors: unknown[]; change_count: number }[];
   logs?: { at: string; level: string; scope: string; message: string }[];
   lectures?: { module_code: string; status: string; n: number }[];
-  jobs?: { id: number; kind: string; status: string; item_ids: string[]; submitted_at: string; est_cost_usd: number | null }[];
   emails?: { at: string; kind: string; status: string; error: string | null }[];
-  aiSpendThisMonth?: number;
 };
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const yes = (b: boolean, t = "set", f = "not set") => <span className={`badge ${b ? "ok" : "est"}`}>{b ? t : f}</span>;
@@ -56,14 +53,9 @@ export default function SettingsPanel() {
       </section>
 
       <section className="card">
-        <h3>Lecture notes (AI)</h3>
-        <p className="small">Generation {yes(e.ai.enabled, "on", "off")} · API key {yes(e.ai.hasKey)} · model <code>{e.ai.model}</code> · {e.ai.lecturesPerDay} lectures + {e.ai.readingsPerDay} readings/day · budget ${e.ai.monthlyBudgetUsd}/month</p>
-        <p className="small">This month: <strong>${(s.aiSpendThisMonth ?? 0).toFixed(2)}</strong> estimated. Lectures: {lec("done")} done · {lec("pending")} waiting · {lec("queued")} in progress · {lec("failed")} failed.</p>
-        {!e.ai.enabled && <p className="small muted">Off until you set AI_GENERATION_ENABLED=true and ANTHROPIC_API_KEY in Vercel. See docs/SETUP.md for the cost estimate.</p>}
-        <div className="actions">
-          <button disabled={busy} onClick={() => act("Collect finished notes", () => api("/api/lectures", { method: "POST", json: { action: "collect" } }))}>Collect finished batches</button>
-        </div>
-        {(s.jobs ?? []).slice(0, 5).map((j) => <p key={j.id} className="small muted">Batch {j.id}: {j.kind} · {j.status} · {j.item_ids.length} items · {new Date(j.submitted_at).toLocaleDateString("en-GB")}{j.est_cost_usd != null && ` · ~$${Number(j.est_cost_usd).toFixed(2)}`}</p>)}
+        <h3>Lecture notes</h3>
+        <p className="small">Lectures: {lec("done")} with notes · {lec("pending") + lec("failed")} waiting · {lec("skipped")} skipped.</p>
+        <p className="small muted">Notes are written by Claude through the Study Board connector, covered by your Claude plan (no API charges). In Claude, ask: &quot;Write notes for my next two pending lectures.&quot;</p>
       </section>
 
       <section className="card">

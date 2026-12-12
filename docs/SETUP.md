@@ -10,7 +10,9 @@ Use **Supabase** or **Neon** (both have free tiers). Create **two** databases: o
 - **Supabase:** New project (region: London `eu-west-2` if offered). Project Settings → Database → Connection string → **Transaction pooler** (port 6543). Replace `[YOUR-PASSWORD]` with the database password you set. Optional: also copy the **Direct** connection string for `DATABASE_MIGRATION_URL`.
 - **Neon:** New project, then use the **pooled** connection string (host contains `-pooler`). A Neon *branch* is a convenient dev database.
 
-Free-tier notes: Supabase pauses projects after a week without activity (the daily cron keeps it active) and allows 500 MB. Voice recordings are stored in the database (max 4 MB each), so delete old ones if space runs low.
+Free-tier notes: Supabase pauses projects after a week without activity (the daily cron keeps it active) and allows 500 MB, far more than this app needs (lecture files stay on Moodle).
+
+Security: migration `002_lock_down_public_api.sql` turns on row-level security for every table and removes the `anon`/`authenticated` roles' access, so Supabase's auto-generated API can't read your data. The app connects directly and is unaffected. Supabase's dashboard should then show no "RLS disabled" warnings.
 
 Backups: Supabase and Neon keep automatic backups on paid plans only. On free plans, export occasionally (Supabase: Database → Backups, or `pg_dump`).
 
@@ -30,7 +32,7 @@ Tables are created automatically on each Vercel build (`scripts/migrate.mjs`, wh
 | `MOODLE_TOKEN` | from step 3 |
 | `TIMETABLE_ICS_URL` | from step 4 |
 
-Everything else in `.env.example` has a safe default (AI and email are **off**).
+Everything else in `.env.example` has a safe default (email is **off**).
 
 3. Deploy. Open the URL, sign in with the passcode.
 4. Settings → Deployment Protection: leave Vercel Authentication **off** for Production, or the cron, MCP and phone access will be blocked (the passcode protects the app).
@@ -49,26 +51,21 @@ UCL timetable (Portico / Timetable) → subscribe / export calendar → copy the
 
 claude.ai → Settings → Connectors → Add custom connector → URL `https://<your-board>/mcp` → sign in with your passcode. Works on desktop and mobile. Write tools (update mastery, save notes, sync) ask for confirmation in Claude.
 
-## 6. AI lecture notes (needs your approval: costs money)
 
-Estimated cost with the default model (`claude-opus-5-5`, batch pricing $2 per million input tokens, $10 per million output tokens):
+## 6. Lecture notes (free, through Claude)
 
-| Item | Estimate |
-| --- | --- |
-| One lecture (slides + worksheet + solutions in, ~20–30k tokens of notes out) | about **$0.40–0.80** |
-| One reading summary | about $0.10–0.30 |
-| Default pace (2 lectures + 1 reading a day) | at most about $1.50/day if every day had work |
-| Typical term month (~40 lectures across 4 modules) | about **$20–30** |
-| Hard cap | `AI_MONTHLY_BUDGET_USD` (default **$15**): no new batches after it is reached |
+Everything here is free: no Anthropic API key, no per-use charges. Notes are written by Claude using the
+Study Board connector, which is covered by your Claude plan.
 
-To enable:
-1. console.anthropic.com → create an API key (set a monthly spend limit there too).
-2. Vercel: `ANTHROPIC_API_KEY` (Sensitive), `AI_GENERATION_ENABLED=true`, and the budget you approve in `AI_MONTHLY_BUDGET_USD`. Redeploy.
-3. Optional AI marking of written answers: `AI_FEEDBACK_ENABLED=true` (a few cents per answer).
+In any Claude chat (web, desktop or phone) with the connector added, ask for example:
+"Write notes for my next two pending lectures." Claude reads `note_instructions`, picks lectures from
+`lecture_inventory`, reads the slides/worksheets/solutions with `read_lecture_file`, and saves with
+`save_lecture_note`. The board checks the quality (length, 15–25 flashcards, 5–8 questions, 8–10 quiz items)
+and updates your topic tracker. Same for readings with `save_reading_summary`.
 
-Without this, notes can still be written for free through the Claude connector (`save_lecture_note`) or in the repo (`notes/README.md`).
+Optional: a Claude scheduled task can do this every morning automatically, still on your plan.
 
-## 7. Daily email (needs your approval)
+## 7. Daily email (free)
 
 Nothing is sent until you set `EMAIL_ENABLED=true`. First preview it: Settings → **Preview today's email**.
 

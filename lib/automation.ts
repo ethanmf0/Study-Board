@@ -3,7 +3,6 @@
 import { db, getSetting, hasDb } from "./db";
 import { syncMoodle } from "./sync/moodle-sync";
 import { syncTimetable } from "./sync/timetable-sync";
-import { collectBatches, submitDailyBatch, aiConfig } from "./ai/pipeline";
 import { generatePlan } from "./plan-db";
 import { londonDate } from "./planner";
 import { buildDailyEmail, sendEmail, sentToday, emailConfig } from "./email";
@@ -34,9 +33,6 @@ export async function runTick(trigger: "cron" | "manual" | "api" = "cron", force
   await step("moodle", !!process.env.MOODLE_TOKEN?.trim() && hoursSince(lastMoodle?.at) >= interval && hoursSince(lastAttempt?.started_at) >= 1,
     async () => { const r = await syncMoodle(trigger); return { status: r.status, stats: r.stats, changes: r.changes.length, errors: r.errors.length }; });
   await step("timetable", !!process.env.TIMETABLE_ICS_URL?.trim() && hoursSince(lastTt?.at) >= interval, () => syncTimetable(trigger));
-  const ai = aiConfig();
-  await step("ai-collect", ai.hasKey, () => collectBatches());
-  await step("ai-submit", ai.enabled && hm >= (process.env.AI_SUBMIT_AFTER ?? "05:00"), () => submitDailyBatch());
   await step("plan", hm >= "04:00", async () => { const p = await generatePlan(londonDate(new Date())); return { tasks: p.tasks.length }; });
   const em = emailConfig();
   await step("email", em.enabled && !!em.to && hm >= em.time && !(await sentToday()), async () => {

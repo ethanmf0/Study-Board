@@ -10,6 +10,7 @@ import { generatePlan } from "./plan-db";
 import { londonDate, MASTERY, type Mastery } from "./planner";
 import { topicTree, setMastery, recommendTopics, masterySuggestions, recordAttempt, type MasteryField } from "./mastery";
 import { saveNote } from "./notes/save";
+import { notesSystemPrompt, readingSystemPrompt } from "./ai/prompts";
 import { syncMoodle } from "./sync/moodle-sync";
 
 const TZ = "Europe/London";
@@ -183,6 +184,15 @@ export const tools: Tool[] = [
     },
   },
   {
+    name: "note_instructions",
+    description: "The exact standard and format for writing a lecture note (for save_lecture_note) or a reading summary (for save_reading_summary), personalised to this student. Read it before writing either. Workflow for a lecture: lecture_inventory (pick a pending one) → read_lecture_file for its slides, worksheets and solutions → write the note → save_lecture_note.",
+    inputSchema: { type: "object", properties: { kind: { type: "string", enum: ["lecture", "reading"] } } },
+    run: async (a) => {
+      const bg = (await withDbSetting())?.background ?? DEFAULT_BACKGROUND;
+      return { instructions: str(a.kind) === "reading" ? readingSystemPrompt(bg) : notesSystemPrompt(bg) };
+    },
+  },
+  {
     name: "lecture_inventory",
     description: "Every lecture identified on Moodle with note status (pending, queued, done, failed, skipped), week and attached files. Shows what notes exist and the remaining backlog.",
     inputSchema: { type: "object", properties: { module: { type: "string" } } },
@@ -218,7 +228,7 @@ export const tools: Tool[] = [
   },
   {
     name: "office_hours_and_notes",
-    description: "Office hours / staff contacts the student recorded, and their voice-note transcripts (personal notes, NOT official lecture content).",
+    description: "Office hours and staff contacts the student recorded.",
     inputSchema: { type: "object", properties: { module: { type: "string" } } },
     run: async (a) => {
       needDb();
@@ -226,7 +236,6 @@ export const tools: Tool[] = [
       const m = modFilter(a);
       return {
         office_hours: plain(await sql`select * from office_hours ${m ? sql`where module_code = ${m}` : sql``}`),
-        voice_notes: plain(await sql`select id, at, module_code, lecture_id, topic, title, transcript from voice_notes ${m ? sql`where module_code = ${m}` : sql``} order by at desc limit 20`),
       };
     },
   },
@@ -325,6 +334,10 @@ export const tools: Tool[] = [
   },
 ];
 
+async function withDbSetting() {
+  return hasDb() ? getSetting<{ background?: string } | null>("student_profile", null) : null;
+}
+
 export async function runTool(name: string, args: Record<string, unknown>) {
   const tool = tools.find((t) => t.name === name);
   if (!tool) throw new Error(`Unknown tool ${name}`);
@@ -332,4 +345,4 @@ export async function runTool(name: string, args: Record<string, unknown>) {
   return tool.run(args ?? {}, data);
 }
 
-export const SERVER_INSTRUCTIONS = "The student's UCL Study Board. Use today_plan for 'what should I study today', deadlines for 'what's due', readings / reading_summary for reading work, topics and revision_priorities for mastery and 'quiz me on my weakest topics', revision for notes, flashcards, questions and quizzes, and lecture_files + read_lecture_file to read the actual Moodle files. When teaching from revision notes, cross-check facts against the original files and say if anything differs. Practise ONE question at a time; ask for working; explain why answers are right or wrong instead of just revealing them; then offer record_practice / log_weakness. Change mastery only with the student's agreement (update_mastery). Never invent exam dates, weightings, marks or lecturer statements. Times are UK time. " + PROFILE_SHORT;
+export const SERVER_INSTRUCTIONS = "The student's UCL Study Board. Use today_plan for 'what should I study today', deadlines for 'what's due', readings / reading_summary for reading work, topics and revision_priorities for mastery and 'quiz me on my weakest topics', revision for notes, flashcards, questions and quizzes, and lecture_files + read_lecture_file to read the actual Moodle files. To write missing lecture notes or reading summaries: note_instructions, lecture_inventory, read_lecture_file, then save_lecture_note / save_reading_summary. When teaching from revision notes, cross-check facts against the original files and say if anything differs. Practise ONE question at a time; ask for working; explain why answers are right or wrong instead of just revealing them; then offer record_practice / log_weakness. Change mastery only with the student's agreement (update_mastery). Never invent exam dates, weightings, marks or lecturer statements. Times are UK time. " + PROFILE_SHORT;

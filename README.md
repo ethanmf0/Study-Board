@@ -2,7 +2,7 @@
 
 A private academic system for one UCL student (BSc Social Sciences with Data Science, 2026/27), covering
 SOCS0030, MATH0045, POLS0007 and SOCS0024. Built on the open structure of `8aaroo/study-board`, with a database,
-automatic Moodle sync and change detection, a lecture library, generated lecture notes, topic mastery tracking,
+automatic Moodle sync and change detection, a lecture library, lecture notes written by Claude via the connector, topic mastery tracking,
 practice with feedback, a daily planner, a daily email and a Claude (MCP) connector.
 
 - **Setup:** [docs/SETUP.md](docs/SETUP.md)
@@ -12,7 +12,7 @@ practice with feedback, a daily planner, a daily email and a Claude (MCP) connec
 - **Note format:** [notes/README.md](notes/README.md)
 - **Configuration:** [.env.example](.env.example)
 
-Secrets are set only in Vercel / GitHub secrets. Never commit them. AI generation and email are off until you enable them.
+Everything runs on free tiers. Secrets are set only in Vercel / GitHub secrets. Never commit them.
 
 ```bash
 npm install

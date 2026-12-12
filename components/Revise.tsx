@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { RevisionWeek, RevisionIndexItem, FileRef } from "@/lib/revision";
 import Markdown, { inline } from "./Markdown";
-import VoiceNote from "./VoiceNote";
 import { api, MODULE_NAMES } from "./api";
 
 const DONE_KEY = "sb_revised";
@@ -190,7 +189,6 @@ function Week({ w, onBack, done, toggle, db }: { w: RevisionWeek; onBack: () => 
         </section>
       )}
       <Quiz w={w} db={db} />
-      <VoiceNote label="Explain it back (1 minute)" lectureId={w.id} module={w.course} db={db} />
       <Files title="Original slides" files={w.sourceFiles ?? w.sources.map((n) => ({ name: n }))} />
       {w.related && w.related.length > 0 && <Files title="Worksheets and solutions" files={w.related} />}
     </>

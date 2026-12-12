@@ -13,8 +13,8 @@
  GitHub Actions ─┘                                                            │
                  └───────┬───────────────┬──────────────────┬───────────────┘
                          │               │                  │
-                  PostgreSQL       UCL Moodle WS       Anthropic API       SMTP / Resend
-                  (Supabase/Neon)  + timetable ICS     (Message Batches)   (daily email)
+                  PostgreSQL       UCL Moodle WS       SMTP (Gmail)
+                  (Supabase/Neon)  + timetable ICS     (daily email)
 ```
 
 The app is one Next.js deployment. All state lives in Postgres. Without `DATABASE_URL` it falls back to the original's
@@ -30,7 +30,7 @@ stateless "live" mode (Moodle read on every page load, progress in the browser),
 | Timetable | `lib/ics.ts`, `lib/sync/timetable-sync.ts` |
 | Board data | `lib/board-db.ts` (DB mode), `lib/board.ts` (live mode + shared types), `lib/sample.ts` (labelled sample data) |
 | Notes | `lib/notes/parse.ts` (format + quality gate), `lib/notes/save.ts`, `lib/revision.ts` (repo notes + DB notes) |
-| AI | `lib/ai/extract.ts` (PDF as document blocks; PPTX/DOCX text, equations, images), `lib/ai/prompts.ts`, `lib/ai/pipeline.ts` |
+| Note standard | `lib/ai/prompts.ts` (served to Claude by the `note_instructions` MCP tool) |
 | Learning | `lib/mastery.ts` (levels, attempts, suggestions, recommendations), `lib/planner.ts` (pure), `lib/plan-db.ts` |
 | Email | `lib/email.ts` |
 | Automation | `lib/automation.ts`, `app/api/cron/tick`, `vercel.json`, `.github/workflows/tick.yml` |
@@ -44,8 +44,8 @@ stateless "live" mode (Moodle read on every page load, progress in the browser),
 - `revision_notes`: parsed note JSON + original Markdown + source (ai-batch, mcp, repo, manual) + model.
 - `topics` (topic → subtopic → objective) with `status`, `theory_mastery`, `problem_mastery`; `mastery_events` (every change, with source); `attempts` (quiz/question/flashcard/worksheet answers); `weaknesses` (weakness bank, de-duplicated with counts).
 - `assessments`: `source` moodle|manual, `due_status` confirmed|manual|estimated, `previous_due_at` and `due_changed_at` (change detection), `weighting` (null = unknown), `overrides` (fields you edited are never overwritten by sync), status, mark, `mark_source`, feedback.
-- `readings` (status to_read/reading/done/skipped, AI or manual summary), `grades`, `announcements`, `timetable_events`, `commitments`, `office_hours`, `plan_tasks` (per day; `auto_key` for generated tasks), `voice_notes` (audio bytea ≤ 4 MB + transcript, linked to module/lecture).
-- Operations: `sync_runs` (stats, changes, errors), `ai_jobs` (batches, tokens, estimated cost), `email_log`, `app_log`, `settings`.
+- `readings` (status to_read/reading/done/skipped, AI or manual summary), `grades`, `announcements`, `timetable_events`, `commitments`, `office_hours`, `plan_tasks` (per day; `auto_key` for generated tasks). (`voice_notes` and `ai_jobs` exist in the schema but are unused.)
+- Operations: `sync_runs` (stats, changes, errors), `email_log`, `app_log`, `settings`.
 
 Nothing is hard-deleted by sync: files and assessments that disappear from Moodle get `removed_at`.
 
@@ -69,21 +69,19 @@ Every run writes a `sync_runs` row with a change list (new lecture, file updated
 | --- | --- |
 | moodle | `MOODLE_TOKEN` set and last success ≥ `SYNC_INTERVAL_HOURS` (6) ago, and no attempt in the last hour |
 | timetable | ICS set, same interval |
-| ai-collect | API key set: fetch finished batches, validate, save notes and topics |
-| ai-submit | `AI_GENERATION_ENABLED=true`, after `AI_SUBMIT_AFTER` London time, once a day, within `AI_MONTHLY_BUDGET_USD` |
 | plan | after 04:00 London: generate today's plan (keeps your own tasks and ticks) |
 | email | `EMAIL_ENABLED=true`, recipient set, after `EMAIL_TIME`, once a day |
 
 Callers: four daily Vercel crons (`vercel.json`, Hobby allows one run per day per cron, timing within the hour) and an optional hourly GitHub Actions workflow. Either alone works; both together are harmless.
 
-AI note generation uses the **Message Batches API** (50 % price, asynchronous, up to 24 h): the tick submits a batch in the morning and a later tick collects it. Vercel never waits for the model. Notes that fail the quality gate are marked failed with the reason and retried later (max 3 attempts).
+## Lecture notes (free)
 
-## AI cost control
-
-- Off by default (`AI_GENERATION_ENABLED=false`, `AI_FEEDBACK_ENABLED=false`).
-- `AI_LECTURES_PER_DAY` (2), `AI_READINGS_PER_DAY` (1), one batch per day.
-- Estimated cost per batch is recorded from actual token usage; no new batch once the month's total reaches `AI_MONTHLY_BUDGET_USD`.
-- System prompt is cached; PDFs are sent as document blocks so diagrams and equations are read visually.
+There are no paid API calls. Notes and reading summaries are written by Claude through the MCP connector
+(on the student's Claude plan): `note_instructions` gives the personalised standard (`lib/ai/prompts.ts`),
+`lecture_inventory` the backlog, `read_lecture_file` the slide text, and `save_lecture_note` validates
+(`lib/notes/parse.ts`) and stores the note, creates topics and marks the lecture done. Practice answers are
+self-marked on the board after the student commits an answer; detailed feedback on working is available by asking
+Claude through the connector.
 
 ## Security
 
@@ -92,7 +90,7 @@ AI note generation uses the **Message Batches API** (50 % price, asynchronous, u
 - The Moodle token never reaches the browser: files are proxied by `/api/file`.
 - Secrets live only in Vercel / GitHub secrets. `lib/log.ts` redacts tokens before logging; `/api/status` reports only whether each secret is set.
 - Headers: `X-Robots-Tag: noindex`, `Referrer-Policy: no-referrer`, `X-Frame-Options: SAMEORIGIN` (same-origin PDF preview only), `nosniff`.
-- Database: use a role with access only to this database; connection string only in Vercel.
+- Database: connection string only in Vercel. On Supabase, migration 002 enables row-level security on every table (no policies) and revokes `anon`/`authenticated`, so the auto-generated Supabase API exposes nothing.
 
 ## Tests
 
