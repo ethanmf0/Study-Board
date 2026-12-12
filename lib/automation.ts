@@ -3,6 +3,8 @@
 import { db, getSetting, hasDb } from "./db";
 import { syncMoodle } from "./sync/moodle-sync";
 import { syncTimetable } from "./sync/timetable-sync";
+import { syncSheet } from "./sync/sheet-sync";
+import { sheetConfigured } from "./sheet";
 import { generatePlan } from "./plan-db";
 import { londonDate } from "./planner";
 import { buildDailyEmail, sendEmail, sentToday, emailConfig } from "./email";
@@ -28,11 +30,14 @@ export async function runTick(trigger: "cron" | "manual" | "api" = "cron", force
   const lastMoodle = await getSetting<{ at: string } | null>("last_moodle_sync", null);
   const [lastAttempt] = await db()`select started_at from sync_runs where kind = 'moodle' order by id desc limit 1`;
   const lastTt = await getSetting<{ at: string } | null>("last_timetable_sync", null);
+  const lastSheet = await getSetting<{ at: string } | null>("last_sheet_sync", null);
   const hm = londonHM();
 
   await step("moodle", !!process.env.MOODLE_TOKEN?.trim() && hoursSince(lastMoodle?.at) >= interval && hoursSince(lastAttempt?.started_at) >= 1,
     async () => { const r = await syncMoodle(trigger); return { status: r.status, stats: r.stats, changes: r.changes.length, errors: r.errors.length }; });
   await step("timetable", !!process.env.TIMETABLE_ICS_URL?.trim() && hoursSince(lastTt?.at) >= interval, () => syncTimetable(trigger));
+  // The sheet is cheap to read, so it syncs on every tick (at most once an hour).
+  await step("sheet", sheetConfigured() && hoursSince(lastSheet?.at) >= 0.9, () => syncSheet(trigger));
   await step("plan", hm >= "04:00", async () => { const p = await generatePlan(londonDate(new Date())); return { tasks: p.tasks.length }; });
   const em = emailConfig();
   await step("email", em.enabled && !!em.to && hm >= em.time && !(await sentToday()), async () => {

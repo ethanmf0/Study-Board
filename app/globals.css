@@ -19,6 +19,7 @@
   --font: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", -apple-system, system-ui, "Segoe UI", Roboto, sans-serif;
   /* data viz */
   --m-socs0030: #ef5a1c; --m-math0045: #4c8dff; --m-pols0007: #b8890f; --m-socs0024: #9b7bf0;
+  --hm-0: #1d1d22; --hm-1: #3d2419; --hm-2: #6e2f14; --hm-3: #a63e15; --hm-4: #e2531a; --hm-5: #ff9a5c;
   --lv-unassessed: #3a3a42; --lv-not_understood: #8a3816; --lv-developing: #b9471a; --lv-competent: #e45a1e; --lv-strong: #ff9a5c;
   color-scheme: dark;
 }
@@ -238,3 +239,22 @@ details summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; m
 .stack span { height: 100%; }
 .stack span:first-child { border-radius: 4px 0 0 4px; } .stack span:last-child { border-radius: 0 4px 4px 0; }
 .mdot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+
+/* Subtopic heatmaps: a row per main topic, a tile per subtopic. */
+.hm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 16px; }
+.hm-legend .sw, .hm-legend .sw.none { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+.hm-legend .sw.none { background: var(--hm-0); border: 1px dashed var(--line-2); }
+.hm .row { flex-wrap: wrap; gap: 4px 12px; }
+.hm h3 { white-space: nowrap; }
+.hm-tile { flex: none; }
+.hm-grid { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 10px; }
+.hm-row { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: start; }
+.hm-lbl { font-size: 12px; color: var(--muted); padding-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hm-tiles { display: flex; flex-wrap: wrap; gap: 5px; }
+.hm-tile { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 6px; cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.hm-tile.none { border: 1px dashed var(--line-2); }
+.hm-tile:hover, .hm-tile:focus-visible { transform: scale(1.12); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--ink); outline: none; }
+.hm-tile.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+.hm-detail { border-top: 1px solid var(--line); padding-top: 10px; min-height: 64px; }
+.hm-detail p { margin: 2px 0 4px; }
+@media (max-width: 520px) { .hm .modname { display: none; } .hm-tile { width: 24px; height: 24px; } .hm-row { grid-template-columns: 48px 1fr; gap: 8px; } }

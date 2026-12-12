@@ -4,9 +4,11 @@ import { api } from "./api";
 
 type Status = {
   env: { database: boolean; moodleToken: boolean; timetable: boolean; passcode: boolean; cronSecret: boolean;
+    sheet?: { id: boolean; account: string | null };
     email: { enabled: boolean; provider: string; configured: boolean; toSet: boolean; time: string } };
   counts?: Record<string, number>; site?: { sitename?: string; functions?: string[]; missingFunctions?: string[] } | null;
   lastTick?: { at: string } | null;
+  lastSheet?: ({ at: string } & Record<string, unknown>) | null;
   runs?: { id: number; kind: string; trigger: string; started_at: string; status: string; errors: unknown[]; change_count: number }[];
   logs?: { at: string; level: string; scope: string; message: string }[];
   lectures?: { module_code: string; status: string; n: number }[];
@@ -49,7 +51,18 @@ export default function SettingsPanel() {
           <button disabled={busy || !e.moodleToken} onClick={() => act("Moodle sync", () => api("/api/sync", { method: "POST", json: { what: "moodle" } }))}>Sync Moodle now</button>
           <button disabled={busy || !e.timetable} onClick={() => act("Timetable sync", () => api("/api/sync", { method: "POST", json: { what: "timetable" } }))}>Sync timetable</button>
         </div>
-        {msg && <p className="small">{msg}</p>}
+        {msg && !msg.startsWith("Sheet sync") && <p className="small">{msg}</p>}
+      </section>
+
+      <section className="card">
+        <h3>Topic sheet</h3>
+        <p className="small">Google Sheet with your subtopic ratings. Sheet id {yes(!!e.sheet?.id)} · Service account {yes(!!e.sheet?.account)}</p>
+        {e.sheet?.account && <p className="small">Share the sheet with this email as <b>Viewer</b>: <code>{e.sheet.account}</code></p>}
+        {s.lastSheet && <p className="small muted">Last read {new Date(s.lastSheet.at).toLocaleString("en-GB")}. Syncs automatically with every automation run.</p>}
+        <div className="actions">
+          <button disabled={busy || !e.sheet?.id || !e.sheet?.account} onClick={() => act("Sheet sync", () => api("/api/sync", { method: "POST", json: { what: "sheet" } }))}>Sync sheet now</button>
+        </div>
+        {msg.startsWith("Sheet sync") && <p className="small">{msg}</p>}
       </section>
 
       <section className="card">
@@ -94,6 +107,7 @@ export default function SettingsPanel() {
 function summarise(r: unknown): string {
   if (!r || typeof r !== "object") return "";
   const o = r as Record<string, unknown>;
+  if (o.sheet && typeof o.sheet === "object") { const m = o.sheet as Record<string, unknown>; return m.status === "ok" ? `Rows read: ${JSON.stringify(m.stats)}`.slice(0, 200) : String(m.error ?? m.status); }
   if (o.moodle && typeof o.moodle === "object") { const m = o.moodle as Record<string, unknown>; return `${m.status ?? ""} ${JSON.stringify(m.stats ?? {})}`.slice(0, 200); }
   return JSON.stringify(o).slice(0, 200);
 }

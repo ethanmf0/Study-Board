@@ -6,7 +6,7 @@
                  ┌──────────── Vercel (Next.js 15, App Router) ─────────────┐
  Browser/phone ──┤ middleware.ts  passcode cookie · sbk_ API key · CRON_SECRET│
  (PWA)           │ app/page.tsx + components/*  (Today, Week, Assessments,   │
-                 │   Lectures, Revise, Topics, Readings, Marks, More)        │
+                 │   Progress, Lectures, Revise, Topics, Readings, Marks, More)│
  Claude (MCP) ───┤ app/mcp  (OAuth 2.1 + PKCE, read + write tools)           │
                  │ app/api/*  JSON API used by the UI and automations         │
  Vercel Cron ────┤ app/api/cron/tick → lib/automation.ts runTick()           │
@@ -15,6 +15,7 @@
                          │               │                  │
                   PostgreSQL       UCL Moodle WS       SMTP (Gmail)
                   (Supabase/Neon)  + timetable ICS     (daily email)
+                                   + Google Sheets API (topic sheet, service account)
 ```
 
 The app is one Next.js deployment. All state lives in Postgres. Without `DATABASE_URL` it falls back to the original's
@@ -28,6 +29,8 @@ stateless "live" mode (Moodle read on every page load, progress in the browser),
 | Database | `db/migrations/*.sql`, `scripts/migrate.mjs` (runs in `vercel-build`), `lib/db.ts` |
 | Moodle | `lib/moodle.ts` (typed WS client, timeouts, error codes), `lib/sync/moodle-sync.ts`, `lib/sync/classify.ts` |
 | Timetable | `lib/ics.ts`, `lib/sync/timetable-sync.ts` |
+| Topic sheet | `lib/sheet.ts` (service-account sign-in, tab parsing), `lib/sync/sheet-sync.ts`, `app/api/subtopics`, `components/Heatmap.tsx` |
+| Progress charts | `app/api/progress`, `components/Progress.tsx` |
 | Board data | `lib/board-db.ts` (DB mode), `lib/board.ts` (live mode + shared types), `lib/sample.ts` (labelled sample data) |
 | Notes | `lib/notes/parse.ts` (format + quality gate), `lib/notes/save.ts`, `lib/revision.ts` (repo notes + DB notes) |
 | Note standard | `lib/ai/prompts.ts` (served to Claude by the `note_instructions` MCP tool) |
@@ -45,6 +48,7 @@ stateless "live" mode (Moodle read on every page load, progress in the browser),
 - `topics` (topic → subtopic → objective) with `status`, `theory_mastery`, `problem_mastery`; `mastery_events` (every change, with source); `attempts` (quiz/question/flashcard/worksheet answers); `weaknesses` (weakness bank, de-duplicated with counts).
 - `assessments`: `source` moodle|manual, `due_status` confirmed|manual|estimated, `previous_due_at` and `due_changed_at` (change detection), `weighting` (null = unknown), `overrides` (fields you edited are never overwritten by sync), status, mark, `mark_source`, feedback.
 - `readings` (status to_read/reading/done/skipped, AI or manual summary), `grades`, `announcements`, `timetable_events`, `commitments`, `office_hours`, `plan_tasks` (per day; `auto_key` for generated tasks). (`voice_notes` and `ai_jobs` exist in the schema but are unused.)
+- `subtopics` (003): the student's 1-5 self-ratings mirrored from the Google Sheet; each sync replaces a module's rows with the sheet's (an empty tab never wipes them). `subtopic_history` records every level change.
 - Operations: `sync_runs` (stats, changes, errors), `email_log`, `app_log`, `settings`.
 
 Nothing is hard-deleted by sync: files and assessments that disappear from Moodle get `removed_at`.
@@ -69,6 +73,7 @@ Every run writes a `sync_runs` row with a change list (new lecture, file updated
 | --- | --- |
 | moodle | `MOODLE_TOKEN` set and last success ≥ `SYNC_INTERVAL_HOURS` (6) ago, and no attempt in the last hour |
 | timetable | ICS set, same interval |
+| sheet | `GOOGLE_SERVICE_ACCOUNT_JSON` and `SUBTOPIC_SHEET_ID` set, last read ≥ ~1 hour ago |
 | plan | after 04:00 London: generate today's plan (keeps your own tasks and ticks) |
 | email | `EMAIL_ENABLED=true`, recipient set, after `EMAIL_TIME`, once a day |
 

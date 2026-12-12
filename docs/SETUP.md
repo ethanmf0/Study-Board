@@ -31,6 +31,7 @@ Tables are created automatically on each Vercel build (`scripts/migrate.mjs`, wh
 | `BOARD_URL` | your deployment URL, e.g. `https://<project>.vercel.app` |
 | `MOODLE_TOKEN` | from step 3 |
 | `TIMETABLE_ICS_URL` | from step 4 |
+| `GOOGLE_SERVICE_ACCOUNT_JSON`, `SUBTOPIC_SHEET_ID` | from step 4b (optional) |
 
 Everything else in `.env.example` has a safe default (email is **off**).
 
@@ -46,6 +47,36 @@ After the first sync, Settings shows any Moodle functions UCL does not allow for
 ## 4. Timetable
 
 UCL timetable (Portico / Timetable) → subscribe / export calendar → copy the ICS link into `TIMETABLE_ICS_URL`. Treat it as a secret.
+
+## 4b. Topic sheet (subtopic heatmaps)
+
+The Progress and Topics tabs show one tile map per module, built from your Google Sheet
+("SubTopic Attainment": one tab per module with Main Topic, Subtopic, Mastery Level 1-5, Mastery Status,
+Last Reviewed, Evidence). The sheet stays the source of truth: the board reads it on every automation
+run (about hourly with the GitHub Action, otherwise 4 times a day) and on **Settings → Sync sheet now**.
+It is read with a Google service account, which is free and keeps the sheet private.
+
+1. Go to console.cloud.google.com and sign in with the Google account that owns the sheet.
+2. Top bar project picker → **New project** → name `study-board` → **Create**. Make sure it is selected.
+3. Menu → **APIs & Services → Library** → search `Google Sheets API` → **Enable**.
+4. Menu → **IAM & Admin → Service Accounts** → **Create service account** → name `study-board-sheet`
+   → **Create and continue** → skip the roles → **Done**.
+5. Click the new account → **Keys** tab → **Add key → Create new key → JSON → Create**. A `.json` file downloads.
+6. Vercel → project → Settings → Environment Variables, add two (Production):
+
+   | Key | Value |
+   | --- | --- |
+   | `GOOGLE_SERVICE_ACCOUNT_JSON` | the entire contents of the downloaded `.json` file (open it in a text editor, select all, copy) |
+   | `SUBTOPIC_SHEET_ID` | the sheet's URL |
+
+7. In the Google Sheet → **Share** → paste the service account's email (`client_email` in the JSON,
+   also shown in Settings → Topic sheet) → role **Viewer** → untick *Notify* → **Share**.
+8. Redeploy, then Settings → **Sync sheet now**.
+
+The JSON key is a secret: never commit it or paste it into a chat. Delete the downloaded file once it is in
+Vercel. It can only read files shared with that email. Tabs are matched to modules by their code
+(`MATHS0045` counts as MATH0045); rows without a subtopic are treated as section headers. Every level change
+is recorded in `subtopic_history`. Ratings are yours: the board never changes them.
 
 ## 5. Claude connector (MCP)
 

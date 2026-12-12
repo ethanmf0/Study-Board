@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import Heatmaps from "./Heatmap";
 import { api, LEVELS, LEVEL_LABEL, MODULE_NAMES } from "./api";
 
 type P = {
@@ -65,6 +66,8 @@ export default function Progress() {
         <Tile k="Practice this week" v={wTotal} d={wMarked ? `${Math.round((wCorrect / wMarked) * 100)}% correct` : "quiz or flashcards to start"} />
         <Tile k="Study streak" v={<>{streak}<small> {streak === 1 ? "day" : "days"}</small></>} d="days in a row with practice or a plan task done" />
       </div>
+
+      <Heatmaps compact />
 
       <div className="grid2">
         <Coverage p={p} />

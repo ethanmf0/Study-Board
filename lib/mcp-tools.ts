@@ -227,6 +227,19 @@ export const tools: Tool[] = [
     },
   },
   {
+    name: "subtopic_ratings",
+    description: "The student's own 1-5 understanding rating for every subtopic, mirrored from their Google Sheet (main topic, subtopic, learning objective, level, status, last reviewed, evidence). Use it to pick what to revise; the sheet is the source of truth, so suggest changes rather than claiming them.",
+    inputSchema: { type: "object", properties: { module: { type: "string" }, max_level: { type: "number", description: "Only subtopics at or below this level" } } },
+    run: async (a) => {
+      needDb();
+      const sql = db();
+      const m = modFilter(a);
+      const max = typeof a.max_level === "number" ? a.max_level : 5;
+      return plain(await sql`select module_code, main_topic, subtopic, description, level, status, last_reviewed, evidence, week from subtopics
+        where (level is null or level <= ${max}) ${m ? sql`and module_code = ${m}` : sql``} order by module_code, sort`);
+    },
+  },
+  {
     name: "office_hours_and_notes",
     description: "Office hours and staff contacts the student recorded.",
     inputSchema: { type: "object", properties: { module: { type: "string" } } },

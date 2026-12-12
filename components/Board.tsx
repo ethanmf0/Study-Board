@@ -7,6 +7,7 @@ import Lectures from "./Lectures";
 import Plan from "./Plan";
 import Assessments from "./Assessments";
 import Topics from "./Topics";
+import Heatmaps from "./Heatmap";
 import Readings from "./Readings";
 import Marks from "./Marks";
 import More from "./More";
@@ -119,7 +120,7 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
       {tab === "Assessments" && (db ? <Assessments /> : <LiveDeadlines data={data} />)}
       {tab === "Lectures" && <Lectures onOpenNote={(id) => { setOpenLecture(id); setTab("Revise"); }} />}
       {tab === "Revise" && <Revise weeks={revision} initial={openLecture} db={db} />}
-      {tab === "Topics" && (db ? <Topics onOpenLecture={(id) => { setOpenLecture(id); setTab("Revise"); }} /> : <NeedsDb what="Topic and mastery tracking" />)}
+      {tab === "Topics" && (db ? <><Heatmaps /><Topics onOpenLecture={(id) => { setOpenLecture(id); setTab("Revise"); }} /></> : <NeedsDb what="Topic and mastery tracking" />)}
       {tab === "Readings" && (db ? <Readings /> : <LiveReadings data={data} />)}
       {tab === "Marks" && <Marks data={data} />}
       {tab === "More" && (db ? <More data={data} /> : <NeedsDb what="Office hours and commitments" />)}
