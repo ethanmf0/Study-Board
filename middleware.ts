@@ -15,8 +15,12 @@ export async function middleware(req: NextRequest) {
     if (cookie && safeEqual(cookie, await sessionValue(passcode))) return NextResponse.next();
 
     if (req.nextUrl.pathname.startsWith("/api/")) {
-      // Automations (the daily email task) use the board API key instead of a cookie.
-      if (await isApiKey(req.headers.get("authorization"))) return NextResponse.next();
+      // Automations (cron, scripts, Claude sessions) use the board API key instead of a cookie.
+      const auth = req.headers.get("authorization");
+      if (await isApiKey(auth)) return NextResponse.next();
+      // Vercel Cron sends "Authorization: Bearer $CRON_SECRET"; only accepted on /api/cron/*.
+      const cron = process.env.CRON_SECRET;
+      if (cron && cron.length >= 16 && req.nextUrl.pathname.startsWith("/api/cron/") && auth && safeEqual(auth, `Bearer ${cron}`)) return NextResponse.next();
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
     return NextResponse.redirect(new URL("/login", req.url));

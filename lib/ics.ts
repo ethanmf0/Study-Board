@@ -1,5 +1,6 @@
 // Minimal iCalendar (.ics) reader for timetable feeds.
 export type CalEvent = {
+  uid: string;
   start: Date;
   end: Date;
   summary: string;
@@ -12,7 +13,7 @@ function unfold(text: string): string[] {
 }
 
 function unescape(v: string): string {
-  return v.replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\;/g, ";").replace(/\\\\/g, "\\");
+  return v.replace(/\\n/gi, "\n").replace(/\\,/g, ",").replace(/\\;/g, ";").replace(/\\\\/g, "\\");
 }
 
 // Offset in minutes of a time zone at a given UTC instant.
@@ -52,6 +53,7 @@ export function parseIcs(text: string): CalEvent[] {
         const start = parseDate(cur.DTSTART.v, cur.DTSTART.p);
         const end = cur.DTEND ? parseDate(cur.DTEND.v, cur.DTEND.p) : start;
         events.push({
+          uid: cur.UID?.v ?? `${cur.DTSTART.v}|${cur.SUMMARY?.v ?? ""}`,
           start, end,
           summary: unescape(cur.SUMMARY?.v ?? ""),
           location: unescape(cur.LOCATION?.v ?? ""),
@@ -73,7 +75,7 @@ export function parseIcs(text: string): CalEvent[] {
 export async function fetchTimetable(): Promise<CalEvent[] | null> {
   const url = process.env.TIMETABLE_ICS_URL?.trim();
   if (!url) return null;
-  const res = await fetch(url.replace(/^webcal:/, "https:"), { cache: "no-store" });
+  const res = await fetch(url.replace(/^webcal:/, "https:"), { cache: "no-store", signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`Timetable feed returned ${res.status}`);
   return parseIcs(await res.text());
 }

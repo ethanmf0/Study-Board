@@ -1,11 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PROFILE_SHORT } from "@/lib/student-profile";
 import { verifyToken } from "@/lib/auth";
 import { origin, json, options, cors } from "@/lib/oauth";
-import { tools, runTool } from "@/lib/mcp-tools";
+import { tools, runTool, SERVER_INSTRUCTIONS } from "@/lib/mcp-tools";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 300;
 export const OPTIONS = options;
 
 const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -28,13 +27,14 @@ async function handle(m: Rpc) {
       return reply({
         protocolVersion: VERSIONS.includes(asked) ? asked : VERSIONS[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "study-board", version: "1.0.0" },
-        instructions: "The student's UCL Study Board. Use today_plan for 'what should I do today', deadlines for 'what's due', revision to quiz them, lecture_files + read_lecture_file to read actual lecture slides from Moodle (any week). When teaching from revision notes, cross-check facts and numbers against the original slides (sourceFiles) with read_lecture_file and say if anything differs. Times are UK time. " + PROFILE_SHORT,
+        serverInfo: { name: "study-board", version: "2.0.0" },
+        instructions: SERVER_INSTRUCTIONS,
       });
     }
     case "ping": return reply({});
     case "tools/list":
-      return reply({ tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema, annotations: { readOnlyHint: true } })) });
+      return reply({ tools: tools.map(({ name, description, inputSchema, write }) => ({ name, description, inputSchema,
+        annotations: write ? { readOnlyHint: false, destructiveHint: false, idempotentHint: false } : { readOnlyHint: true } })) });
     case "tools/call": {
       try {
         const out = await runTool(String(m.params?.name), (m.params?.arguments ?? {}) as Record<string, unknown>);

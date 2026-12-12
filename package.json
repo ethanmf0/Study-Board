@@ -10,16 +10,23 @@
     "prebuild": "node scripts/merge-revision.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "fflate": "^0.8.4",
+    "katex": "^0.19.1",
     "next": "15.5.29",
+    "nodemailer": "^10.6.6",
+    "postgres": "^4.3.0",
     "react": "19.1.10",
     "react-dom": "19.1.10",
     "unpdf": "^3.0.0"
   },
   "devDependencies": {
+    "@types/katex": "^0.16.8",
     "@types/node": "^22",
+    "@types/nodemailer": "^8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

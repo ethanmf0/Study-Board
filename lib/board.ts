@@ -1,15 +1,24 @@
 import { moodle, MoodleError } from "./moodle";
 import { fetchTimetable } from "./ics";
 import { sampleBoard } from "./sample";
+import { hasDb } from "./db";
+import { moduleCodeOf } from "./student-profile";
 
 export type Deadline = {
   title: string; course: string; due: string; startBy: string;
   bookOfficeHours: string[]; url?: string; instructions?: string;
+  // Database mode only:
+  id?: number; kind?: string; source?: "moodle" | "manual"; dueStatus?: "confirmed" | "manual" | "estimated";
+  weighting?: number | null; status?: string; previousDue?: string | null; mark?: string | null;
 };
-export type Seminar = { start: string; end: string; title: string; location: string; detail: string };
-export type Reading = { course: string; section: string; name: string; kind: string; url?: string; instructions: string; updated: string };
-export type Grade = { course: string; grade: string; percent: number | null };
+export type Seminar = { start: string; end: string; title: string; location: string; detail: string; kind?: string; module?: string | null };
+export type Reading = { course: string; section: string; name: string; kind: string; url?: string; instructions: string; updated: string; id?: number; status?: string; hasSummary?: boolean };
+export type Grade = { course: string; grade: string; percent: number | null; item?: string; feedback?: string | null; weight?: string | null; source?: string };
+export type Announcement = { course: string | null; subject: string; posted: string | null; url: string | null };
 export type BoardData = {
+  mode?: "database" | "live" | "sample";
+  lastSync?: { at: string; status: string } | null;
+  announcements?: Announcement[];
   demo: boolean;
   tokenProblem?: boolean;
   realTimetable?: boolean;
@@ -28,7 +37,7 @@ const DAY = 86400000;
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 export function studyDays(): string[] {
-  return (process.env.STUDY_DAYS ?? "Tue,Thu,Sun").split(",").map((d) => d.trim().slice(0, 3));
+  return (process.env.STUDY_DAYS ?? "Mon,Tue,Wed,Thu,Fri,Sat,Sun").split(",").map((d) => d.trim().slice(0, 3));
 }
 
 // Start 10 days before the deadline, moved back to the nearest study day.
@@ -56,6 +65,10 @@ function percent(grade: string): number | null {
 }
 
 export async function loadBoard(): Promise<BoardData> {
+  if (hasDb()) {
+    const { loadBoardFromDb } = await import("./board-db");
+    return loadBoardFromDb();
+  }
   if (!process.env.MOODLE_TOKEN?.trim()) return sampleBoard();
 
   const errors: string[] = [];
@@ -64,8 +77,8 @@ export async function loadBoard(): Promise<BoardData> {
 
   const site = await moodle.siteInfo();
   const all = await moodle.courses(site.userid);
-  const current = all.filter((c) => !c.hidden && (!c.enddate || c.enddate * 1000 > now - 30 * DAY));
-  const codeOf = new Map(current.map((c) => [c.id, c.shortname]));
+  const current = all.filter((c) => !c.hidden && (!c.enddate || c.enddate * 1000 > now - 30 * DAY) && moduleCodeOf(c.shortname, c.fullname));
+  const codeOf = new Map(current.map((c) => [c.id, moduleCodeOf(c.shortname, c.fullname) ?? c.shortname]));
 
   const [assignRes, upcomingRes, gradeRes, contentsRes, timetableRes] = await Promise.allSettled([
     moodle.assignments(current.map((c) => c.id)),
@@ -104,7 +117,9 @@ export async function loadBoard(): Promise<BoardData> {
     for (const e of upcomingRes.value.events) {
       if (e.modulename === "assign") continue;
       const title = e.name.replace(/ (is due|closes|opens)$/i, "");
-      addDeadline(title, e.course?.shortname ?? "", e.timesort, e.url);
+      const code = e.course ? moduleCodeOf(e.course.shortname, e.course.fullname) : null;
+      if (e.course && !code) continue;
+      addDeadline(title, code ?? "", e.timesort, e.url);
     }
   }
   deadlines.sort((a, b) => a.due.localeCompare(b.due));
@@ -120,7 +135,7 @@ export async function loadBoard(): Promise<BoardData> {
       ) * 1000;
       if (modified < now - 14 * DAY) continue;
       readings.push({
-        course: course.shortname, section: strip(s.name), name: m.name, kind: m.modname,
+        course: codeOf.get(course.id) ?? course.shortname, section: strip(s.name), name: m.name, kind: m.modname,
         url: m.url, instructions: strip(m.description || s.summary).slice(0, 1500),
         updated: new Date(modified).toISOString(),
       });
@@ -138,8 +153,8 @@ export async function loadBoard(): Promise<BoardData> {
   if (!process.env.TIMETABLE_ICS_URL) errors.push("Timetable: add TIMETABLE_ICS_URL in Vercel to see seminar times.");
 
   return {
-    demo: false, name: site.fullname, generatedAt: new Date().toISOString(), studyDays: days,
-    modules: current.map((c) => ({ id: c.id, code: c.shortname, name: c.fullname })),
+    mode: "live", demo: false, name: site.fullname, generatedAt: new Date().toISOString(), studyDays: days,
+    modules: current.map((c) => ({ id: c.id, code: codeOf.get(c.id) ?? c.shortname, name: c.fullname })),
     deadlines, seminars, readings, grades, errors,
   };
 }
@@ -156,6 +171,11 @@ export async function safeLoadBoard(): Promise<BoardData> {
   try {
     return await loadBoard();
   } catch (e) {
+    if (hasDb()) {
+      const b = sampleBoard();
+      return { ...b, mode: "database", demo: false, name: "Study Board", modules: [], deadlines: [], readings: [], grades: [], seminars: [],
+        errors: [`Could not read the database: ${e instanceof Error ? e.message : String(e)}`] };
+    }
     const b = sampleBoard();
     // Never mix sample coursework with real data: once anything real is set up, drop the samples.
     if (process.env.MOODLE_TOKEN?.trim() || process.env.TIMETABLE_ICS_URL?.trim()) {

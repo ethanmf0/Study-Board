@@ -17,7 +17,8 @@ const nextConfig = {
         headers: [
           { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive" },
           { key: "Referrer-Policy", value: "no-referrer" },
-          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" }, // SAMEORIGIN so the board can preview its own PDFs
+          { key: "X-Content-Type-Options", value: "nosniff" },
         ],
       },
     ];
