@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Study Board infrastructure</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#0b0b0d; --card:#141416; --card2:#1b1b1f; --line:#2c2c33; --ink:#f4f4f5; --muted:#9a9aa3; --accent:#ff5a1f; --ok:#3ecf8e; --warn:#f5b33a; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 "Plus Jakarta Sans", system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:28px 20px 40px; }
+  h1 { font-size:30px; letter-spacing:-.02em; margin:0 0 4px; }
+  h1 span { background:linear-gradient(135deg,#ff8a3d,#ff5a1f,#d63a10); -webkit-background-clip:text; color:transparent; }
+  p.sub { color:var(--muted); margin:0 0 18px; }
+  svg { width:100%; height:auto; display:block; }
+  svg text { font-family:"Plus Jakarta Sans", system-ui, sans-serif; fill:var(--ink); }
+  .box { fill:var(--card); stroke:var(--line); stroke-width:1.5; }
+  .zone { fill:none; stroke:#3a3a42; stroke-width:1.5; stroke-dasharray:6 5; }
+  .hot { fill:#1d130e; stroke:#ff5a1f; stroke-width:1.5; }
+  .t { font-size:15px; font-weight:700; }
+  .s { font-size:12px; fill:#b4b4bc; }
+  .z { font-size:12px; font-weight:700; fill:#9a9aa3; letter-spacing:.08em; }
+  .edge { stroke:#5a5a64; stroke-width:1.6; fill:none; }
+  .edge.a { stroke:#ff7a3d; }
+  .el { font-size:11px; fill:#b4b4bc; }
+  .pill { font-size:10.5px; font-weight:700; }
+  .key { display:flex; flex-wrap:wrap; gap:8px 20px; color:var(--muted); font-size:13px; margin-top:16px; }
+  .key i { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:0; }
+  table { border-collapse:collapse; width:100%; margin-top:22px; font-size:13px; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+<h1>STUDY<span>BOARD</span> infrastructure</h1>
+<p class="sub">Status as of 12 Dec 2026. Every service is on a free tier. Secrets are kept in Vercel environment variables only.</p>
+
+<svg viewBox="0 0 1140 796" role="img" aria-label="Study Board infrastructure diagram">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5a5a64"/></marker>
+    <marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ff7a3d"/></marker>
+  </defs>
+
+  <!-- Zones -->
+  <rect class="zone" x="10" y="10" width="200" height="740" rx="16"/>
+  <text class="z" x="30" y="36">YOU</text>
+  <rect class="zone" x="250" y="10" width="560" height="740" rx="16"/>
+  <text class="z" x="270" y="36">VERCEL · study-board-58wg (Hobby)</text>
+  <rect class="zone" x="850" y="10" width="280" height="740" rx="16"/>
+  <text class="z" x="870" y="36">OUTSIDE SERVICES</text>
+
+  <!-- You -->
+  <rect class="box" x="30" y="70" width="160" height="92" rx="12"/>
+  <text class="t" x="46" y="98">Browser / phone</text>
+  <text class="s" x="46" y="118">Board UI (installable</text>
+  <text class="s" x="46" y="134">web app), 10 tabs</text>
+  <text class="s" x="46" y="150">passcode sign-in</text>
+
+  <rect class="box" x="30" y="200" width="160" height="92" rx="12"/>
+  <text class="t" x="46" y="228">Claude app</text>
+  <text class="s" x="46" y="248">MCP connector: writes</text>
+  <text class="s" x="46" y="264">lecture notes, reads</text>
+  <text class="s" x="46" y="280">plan, topics, marks</text>
+
+  <rect class="box" x="30" y="330" width="160" height="92" rx="12"/>
+  <text class="t" x="46" y="358">Google Sheet</text>
+  <text class="s" x="46" y="378">SubTopic Attainment</text>
+  <text class="s" x="46" y="394">4 tabs, your 1–5</text>
+  <text class="s" x="46" y="410">ratings (you edit)</text>
+
+  <rect class="box" x="30" y="460" width="160" height="92" rx="12"/>
+  <text class="t" x="46" y="488">Gmail inbox</text>
+  <text class="s" x="46" y="508">daily study email</text>
+  <text class="s" x="46" y="524">(once enabled)</text>
+
+  <rect class="box" x="30" y="590" width="160" height="130" rx="12"/>
+  <text class="t" x="46" y="618">GitHub repo</text>
+  <text class="s" x="46" y="638">ethanmf0/Study-Board</text>
+  <text class="s" x="46" y="654">branch claude/…i9p7zb</text>
+  <text class="s" x="46" y="674">Actions: hourly tick</text>
+  <text class="s" x="46" y="690">(optional, needs 2</text>
+  <text class="s" x="46" y="706">repo secrets)</text>
+
+  <!-- Vercel internals -->
+  <rect class="hot" x="280" y="60" width="500" height="70" rx="12"/>
+  <text class="t" x="300" y="88">middleware.ts: the gate in front of everything</text>
+  <text class="s" x="300" y="110">passcode cookie · sbk_ API key · OAuth 2.1 token (Claude) · CRON_SECRET</text>
+
+  <rect class="box" x="280" y="160" width="240" height="120" rx="12"/>
+  <text class="t" x="298" y="188">Pages + components</text>
+  <text class="s" x="298" y="208">Today · Progress · Week</text>
+  <text class="s" x="298" y="224">Assessments · Lectures · Revise</text>
+  <text class="s" x="298" y="240">Topics (heatmaps) · Readings</text>
+  <text class="s" x="298" y="256">Marks · More · Settings</text>
+
+  <rect class="box" x="540" y="160" width="240" height="120" rx="12"/>
+  <text class="t" x="558" y="188">/mcp</text>
+  <text class="s" x="558" y="208">19 read tools, 9 write tools</text>
+  <text class="s" x="558" y="224">note_instructions →</text>
+  <text class="s" x="558" y="240">read_lecture_file →</text>
+  <text class="s" x="558" y="256">save_lecture_note</text>
+
+  <rect class="box" x="280" y="310" width="500" height="80" rx="12"/>
+  <text class="t" x="298" y="338">/api/* (JSON API)</text>
+  <text class="s" x="298" y="358">board · plan · progress · subtopics · topics · attempts · revision · lectures</text>
+  <text class="s" x="298" y="374">assessments · readings · sync · status · settings · email · file (slides)</text>
+
+  <rect class="hot" x="280" y="420" width="500" height="150" rx="12"/>
+  <text class="t" x="298" y="448">/api/cron/tick → lib/automation.ts runTick()</text>
+  <text class="s" x="298" y="468">idempotent; each step runs only when it is due</text>
+  <g font-size="12">
+    <rect x="298" y="482" width="86" height="30" rx="8" fill="#26262c"/><text x="341" y="502" text-anchor="middle" class="pill">moodle</text>
+    <rect x="392" y="482" width="86" height="30" rx="8" fill="#26262c"/><text x="435" y="502" text-anchor="middle" class="pill">timetable</text>
+    <rect x="486" y="482" width="86" height="30" rx="8" fill="#26262c"/><text x="529" y="502" text-anchor="middle" class="pill">sheet</text>
+    <rect x="580" y="482" width="86" height="30" rx="8" fill="#26262c"/><text x="623" y="502" text-anchor="middle" class="pill">plan</text>
+    <rect x="674" y="482" width="86" height="30" rx="8" fill="#26262c"/><text x="717" y="502" text-anchor="middle" class="pill">email</text>
+  </g>
+  <text class="s" x="298" y="538">every 6 h · every 6 h · about hourly · daily after 04:00 · daily at EMAIL_TIME</text>
+  <text class="s" x="298" y="556">Vercel Cron: 04:10 · 07:10 · 13:10 · 19:10 UTC</text>
+
+  <rect class="box" x="280" y="600" width="500" height="120" rx="12"/>
+  <text class="t" x="298" y="628">Build (each push)</text>
+  <text class="s" x="298" y="648">npm run vercel-build → scripts/migrate.mjs applies db/migrations/*.sql</text>
+  <text class="s" x="298" y="664">001 schema · 002 lock down Supabase public API · 003 subtopics</text>
+  <text class="s" x="298" y="684">then next build. Env vars: BOARD_PASSCODE, CRON_SECRET, DATABASE_URL,</text>
+  <text class="s" x="298" y="700">MOODLE_TOKEN, BOARD_URL, SMTP_*, GOOGLE_SERVICE_ACCOUNT_JSON …</text>
+
+  <!-- Outside services -->
+  <rect class="box" x="870" y="60" width="240" height="120" rx="12"/>
+  <text class="t" x="888" y="88">Supabase Postgres</text>
+  <text class="s" x="888" y="108">StudyBoardDB · eu-west-1 · PG 17</text>
+  <text class="s" x="888" y="124">session pooler, port 5432</text>
+  <text class="s" x="888" y="140">RLS on all tables, anon locked out</text>
+  <text class="s" x="888" y="156">all board state lives here</text>
+
+  <rect class="box" x="870" y="220" width="240" height="92" rx="12"/>
+  <text class="t" x="888" y="248">UCL Moodle</text>
+  <text class="s" x="888" y="268">mobile web-service token</text>
+  <text class="s" x="888" y="284">courses, files, assignments,</text>
+  <text class="s" x="888" y="300">grades, forums (read only)</text>
+
+  <rect class="box" x="870" y="340" width="240" height="70" rx="12"/>
+  <text class="t" x="888" y="368">UCL timetable</text>
+  <text class="s" x="888" y="388">ICS calendar feed (read only)</text>
+
+  <rect class="box" x="870" y="440" width="240" height="92" rx="12"/>
+  <text class="t" x="888" y="468">Google Sheets API</text>
+  <text class="s" x="888" y="488">service account, Viewer on</text>
+  <text class="s" x="888" y="504">your sheet only (read only)</text>
+
+  <rect class="box" x="870" y="562" width="240" height="70" rx="12"/>
+  <text class="t" x="888" y="590">Gmail SMTP</text>
+  <text class="s" x="888" y="610">app password, sends to you</text>
+
+  <!-- Status dots: green live, amber waiting for setup -->
+  <circle cx="176" cy="88" r="6" fill="#3ecf8e"/>
+  <circle cx="176" cy="218" r="6" fill="#f5b33a"/>
+  <circle cx="176" cy="348" r="6" fill="#3ecf8e"/>
+  <circle cx="176" cy="478" r="6" fill="#f5b33a"/>
+  <circle cx="176" cy="608" r="6" fill="#3ecf8e"/>
+  <circle cx="1096" cy="78" r="6" fill="#3ecf8e"/>
+  <circle cx="1096" cy="238" r="6" fill="#3ecf8e"/>
+  <circle cx="1096" cy="358" r="6" fill="#f5b33a"/>
+  <circle cx="1096" cy="458" r="6" fill="#f5b33a"/>
+  <circle cx="1096" cy="580" r="6" fill="#f5b33a"/>
+
+  <!-- Edges: you → gate -->
+  <path class="edge a" d="M190,116 C235,116 240,95 278,95" marker-end="url(#ara)"/>
+  <path class="edge a" d="M190,246 C240,246 240,120 278,112" marker-end="url(#ara)"/>
+  <text class="el" x="200" y="180">HTTPS</text>
+  <!-- gate → pages / mcp -->
+  <path class="edge" d="M400,130 L400,158" marker-end="url(#ar)"/>
+  <path class="edge" d="M660,130 L660,158" marker-end="url(#ar)"/>
+  <path class="edge" d="M400,280 L400,308" marker-end="url(#ar)"/>
+  <path class="edge" d="M660,280 L660,308" marker-end="url(#ar)"/>
+  <!-- api ↔ db -->
+  <path class="edge a" d="M780,350 C830,350 830,120 868,120" marker-end="url(#ara)"/>
+  <path class="edge a" d="M780,470 C835,470 835,135 868,135" marker-end="url(#ara)"/>
+  <text class="el" x="790" y="250">SQL</text>
+  <!-- tick → services -->
+  <path class="edge" d="M780,485 C835,485 840,268 868,268" marker-end="url(#ar)"/>
+  <path class="edge" d="M780,500 C835,500 840,378 868,378" marker-end="url(#ar)"/>
+  <path class="edge" d="M780,515 C835,515 845,486 868,486" marker-end="url(#ar)"/>
+  <path class="edge" d="M780,540 C840,540 845,597 868,597" marker-end="url(#ar)"/>
+  <!-- sheet ← google api, inbox ← smtp: lanes under the zones -->
+  <path class="edge" d="M1110,500 C1124,500 1126,512 1126,524 L1126,768 L226,768 L226,392 L194,392" marker-end="url(#ar)"/>
+  <text class="el" x="560" y="762">Google Sheets API reads your sheet → sheet step</text>
+  <path class="edge" d="M1110,612 C1118,612 1118,620 1118,628 L1118,788 L236,788 L236,520 L194,520" marker-end="url(#ar)"/>
+  <text class="el" x="560" y="784">Gmail SMTP sends the daily email</text>
+  <!-- schedulers -->
+  <path class="edge" d="M190,660 C240,660 245,520 278,515" marker-end="url(#ar)"/>
+  <text class="el" x="200" y="598">hourly tick</text>
+  <path class="edge" d="M190,690 C240,690 245,660 278,660" marker-end="url(#ar)"/>
+  <text class="el" x="214" y="712">push → deploy</text>
+</svg>
+
+<div class="key">
+  <span><i style="background:#3ecf8e"></i>live</span>
+  <span><i style="background:#f5b33a"></i>built, waiting for your setup</span>
+  <span><i style="background:#ff7a3d;border-radius:2px"></i>main request path</span>
+</div>
+
+<table>
+  <tr><th>Piece</th><th>Status</th><th>What's left</th></tr>
+  <tr><td>Vercel app + Supabase</td><td>Live</td><td>Delete the duplicate Vercel project "study-board"; keep study-board-58wg.</td></tr>
+  <tr><td>Moodle sync</td><td>Live (283 files, 41 lectures, 22 assessments)</td><td>UCL blocks per-item grade reads; SOCS0024 is missing from your Moodle courses.</td></tr>
+  <tr><td>Topic sheet → heatmaps</td><td>Built</td><td>Do SETUP step 4b (service account, 2 env vars, share the sheet).</td></tr>
+  <tr><td>Claude connector (MCP)</td><td>Built</td><td>claude.ai → Settings → Connectors → add <code>https://&lt;your-board&gt;/mcp</code>.</td></tr>
+  <tr><td>Daily email</td><td>Built, off</td><td>SMTP_USER, SMTP_PASS (Gmail app password), EMAIL_TO, EMAIL_ENABLED=true.</td></tr>
+  <tr><td>Timetable</td><td>Built</td><td>TIMETABLE_ICS_URL from UCL's timetable export.</td></tr>
+  <tr><td>GitHub hourly tick</td><td>Optional</td><td>Repo secrets BOARD_URL and BOARD_CRON_SECRET.</td></tr>
+</table>
+</main>
+</body>
+</html>
