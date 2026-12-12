@@ -17,6 +17,7 @@ export default function ConnectMoodle({ base, envKey }: { base: string; envKey: 
   const token = useMemo(() => {
     const raw = (pasted.match(/token=([A-Za-z0-9+/=%]+)/)?.[1] ?? pasted.trim());
     if (!raw) return "";
+    if (/^[a-f0-9]{32}$/i.test(raw)) return raw; // a plain key (e.g. from Moodle's Security keys page)
     try {
       const parts = atob(decodeURIComponent(raw)).split(":::");
       return parts[1] ?? "";
@@ -56,7 +57,7 @@ export default function ConnectMoodle({ base, envKey }: { base: string; envKey: 
       <section className="card">
         <h3>2. Copy the red line</h3>
         <p>In the Console you&apos;ll see a red line starting <code>Failed to launch &apos;moodlemobile://token=</code>. Right-click it, choose <strong>Copy</strong> (or Copy message), press the browser&apos;s Back button to return to this page, and paste it below. Not there? Check the Console filter is set to show Errors, then try step 1 again.</p>
-        <textarea className="paste" rows={4} value={pasted} onChange={(e) => { setPasted(e.target.value); setResult(null); }} placeholder="Paste the whole red line here" />
+        <textarea className="paste" rows={4} value={pasted} onChange={(e) => { setPasted(e.target.value); setResult(null); }} placeholder="Paste the whole red line here, or the 32-character key from Moodle → Preferences → Security keys" />
       </section>
       {pasted && (
         <section className="card">
