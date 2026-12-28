@@ -21,7 +21,7 @@ const GROUPS: { label: string; items: Tab[] }[] = [
 const BOTTOM: Tab[] = ["Today", "Progress", "Revise", "Topics"];
 
 export function Logo() {
-  return <span className="logo" aria-hidden><svg viewBox="0 0 24 24" width="18" height="18"><path d="M5 7.5C5 5.6 6.6 4 8.5 4H18v3.6H9.2a1 1 0 0 0 0 2h5.6a4.6 4.6 0 0 1 0 9.2H6v-3.6h8.6a1 1 0 0 0 0-2H9a4 4 0 0 1-4-4z" fill="currentColor" /></svg></span>;
+  return <span className="logo" aria-hidden><svg viewBox="0 0 40 40" width="18" height="18" fill="currentColor"><rect width="18" height="18" rx="5" opacity=".6" /><rect x="22" width="18" height="18" rx="5" /><rect y="22" width="18" height="18" rx="5" opacity=".32" /><rect x="22" y="22" width="18" height="18" rx="5" opacity=".6" /></svg></span>;
 }
 
 /** active: current tab ("Settings" on the settings page). onSelect missing = navigate to the board. */

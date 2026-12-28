@@ -33,5 +33,5 @@ export async function middleware(req: NextRequest) {
 
 // /mcp, /oauth and /.well-known check their own sign-in (connector tokens).
 export const config = {
-  matcher: ["/((?!login|api/login|mcp|oauth|\\.well-known|_next/static|_next/image|favicon.ico|icon.svg|manifest.webmanifest|robots.txt).*)"],
+  matcher: ["/((?!login|api/login|mcp|oauth|\\.well-known|_next/static|_next/image|favicon.ico|icon.svg|icon-192.png|icon-512.png|apple-icon.png|manifest.webmanifest|robots.txt).*)"],
 };
