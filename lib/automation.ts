@@ -4,7 +4,9 @@ import { db, getSetting, hasDb } from "./db";
 import { syncMoodle } from "./sync/moodle-sync";
 import { syncTimetable } from "./sync/timetable-sync";
 import { syncSheet } from "./sync/sheet-sync";
-import { sheetConfigured } from "./sheet";
+import { sheetConfigured, serviceAccount } from "./sheet";
+import { syncTexts, pendingTexts } from "./sync/text-sync";
+import { syncNotes, noteDocs } from "./sync/notes-sync";
 import { generatePlan } from "./plan-db";
 import { londonDate } from "./planner";
 import { buildDailyEmail, sendEmail, sentToday, emailConfig } from "./email";
@@ -38,12 +40,16 @@ export async function runTick(trigger: "cron" | "manual" | "api" = "cron", force
   await step("timetable", !!process.env.TIMETABLE_ICS_URL?.trim() && hoursSince(lastTt?.at) >= interval, () => syncTimetable(trigger));
   // The sheet is cheap to read, so it syncs on every tick (at most once an hour).
   await step("sheet", sheetConfigured() && hoursSince(lastSheet?.at) >= 0.9, () => syncSheet(trigger));
+  const lastNotes = await getSetting<{ at: string } | null>("last_notes_sync", null);
+  await step("notes", !!serviceAccount() && Object.keys(await noteDocs()).length > 0 && hoursSince(lastNotes?.at) >= 0.9, () => syncNotes());
   await step("plan", hm >= "04:00", async () => { const p = await generatePlan(londonDate(new Date())); return { tasks: p.tasks.length }; });
   const em = emailConfig();
   await step("email", em.enabled && !!em.to && hm >= em.time && !(await sentToday()), async () => {
     await sendEmail(await buildDailyEmail(process.env.BOARD_URL ?? ""));
     return "sent";
   });
+  // Last, because it uses whatever time is left: reads the text of new or changed Moodle files.
+  await step("texts", !!process.env.MOODLE_TOKEN?.trim() && (await pendingTexts()) > 0, () => syncTexts(started + budget));
   await db()`insert into settings (key, value) values ('last_tick', ${db().json({ at: new Date().toISOString(), trigger, steps: out.map((s) => s.step) })})
     on conflict (key) do update set value = excluded.value, updated_at = now()`;
   return { ok: true, ms: Date.now() - started, steps: out };

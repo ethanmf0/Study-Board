@@ -74,12 +74,13 @@ export function parseTab(module: string, values: string[][]): SubtopicRow[] {
 
 const b64url = (s: string | Buffer) => Buffer.from(s).toString("base64url");
 
-async function accessToken(): Promise<string> {
+/** Read-only Google access token for the service account. scope: "spreadsheets" or "documents". */
+export async function accessToken(scope: "spreadsheets" | "documents" = "spreadsheets"): Promise<string> {
   const sa = serviceAccount();
   if (!sa) throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON is missing or is not a valid JSON key file.");
   const now = Math.floor(Date.now() / 1000);
   const unsigned = `${b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${b64url(JSON.stringify({
-    iss: sa.client_email, scope: "https://www.googleapis.com/auth/spreadsheets.readonly",
+    iss: sa.client_email, scope: `https://www.googleapis.com/auth/${scope}.readonly`,
     aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3600,
   }))}`;
   const sig = createSign("RSA-SHA256").update(unsigned).sign(sa.private_key);

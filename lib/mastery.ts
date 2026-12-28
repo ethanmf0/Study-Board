@@ -24,7 +24,7 @@ export async function setMastery(topicId: number, field: MasteryField, level: Ma
 export type AttemptIn = {
   lectureId?: string | null; topicId?: number | null; itemType: "quiz" | "question" | "flashcard" | "worksheet";
   itemRef: string; correct?: boolean | null; confidence?: number | null; answer?: string | null; feedback?: string | null; sessionId?: string | null;
-  question?: string; chosen?: string; correctAnswer?: string;
+  module?: string | null; question?: string; chosen?: string; correctAnswer?: string;
 };
 
 export async function recordAttempt(a: AttemptIn) {
@@ -37,9 +37,9 @@ export async function recordAttempt(a: AttemptIn) {
   if (a.topicId) await sql`update topics set last_reviewed = now() where id = ${a.topicId}`;
   // Wrong quiz answers feed the weakness bank (deduplicated per question).
   if (a.correct === false && a.question) {
-    const module = a.lectureId ? (await sql`select module_code from lectures where id = ${a.lectureId} union select module_code from revision_notes where id = ${a.lectureId} limit 1`)[0]?.module_code ?? null : null;
+    const module = a.module ? a.module : a.lectureId ? (await sql`select module_code from lectures where id = ${a.lectureId} union select module_code from revision_notes where id = ${a.lectureId} limit 1`)[0]?.module_code ?? null : null;
     const desc = `${a.question}${a.chosen ? ` — you chose "${a.chosen}"` : ""}${a.correctAnswer ? `; correct: "${a.correctAnswer}"` : ""}`;
-    const [ex] = await sql`select id from weaknesses where lecture_id = ${a.lectureId ?? null} and description like ${a.question.slice(0, 120) + "%"} and resolved_at is null`;
+    const [ex] = await sql`select id from weaknesses where lecture_id is not distinct from ${a.lectureId ?? null} and description like ${a.question.slice(0, 120) + "%"} and resolved_at is null`;
     if (ex) await sql`update weaknesses set occurrences = occurrences + 1, last_seen = now(), description = ${desc} where id = ${ex.id}`;
     else await sql`insert into weaknesses (module_code, lecture_id, topic_id, kind, description, source) values (${module}, ${a.lectureId ?? null}, ${a.topicId ?? null}, 'misconception', ${desc}, 'quiz')`;
   }
