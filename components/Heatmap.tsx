@@ -30,7 +30,7 @@ function levelNames(rows: Subtopic[]) {
   return names;
 }
 
-export default function Heatmaps({ compact = false }: { compact?: boolean }) {
+export default function Heatmaps({ compact = false, onStudy }: { compact?: boolean; onStudy?: (id: number) => void }) {
   const [rows, setRows] = useState<Subtopic[] | null>(null);
   const [err, setErr] = useState("");
   useEffect(() => { api<{ subtopics: Subtopic[] }>("/api/subtopics").then((r) => setRows(r.subtopics)).catch((e) => setErr(e.message)); }, []);
@@ -52,13 +52,13 @@ export default function Heatmaps({ compact = false }: { compact?: boolean }) {
         <span className="small"><i className="sw none" />not rated</span>
       </div>
       <div className={compact ? "grid2" : ""}>
-        {mods.map((m) => <ModuleMap key={m} module={m} rows={rows.filter((r) => r.module === m)} names={names} />)}
+        {mods.map((m) => <ModuleMap key={m} module={m} rows={rows.filter((r) => r.module === m)} names={names} onStudy={onStudy} />)}
       </div>
     </>
   );
 }
 
-function ModuleMap({ module, rows, names }: { module: string; rows: Subtopic[]; names: Record<number, string> }) {
+function ModuleMap({ module, rows, names, onStudy }: { module: string; rows: Subtopic[]; names: Record<number, string>; onStudy?: (id: number) => void }) {
   const [active, setActive] = useState<Subtopic | null>(null);
   const [pinned, setPinned] = useState<number | null>(null);
   const groups = useMemo(() => {
@@ -105,8 +105,9 @@ function ModuleMap({ module, rows, names }: { module: string; rows: Subtopic[]; 
             <p className="small muted">{shown.main_topic}{shown.last_reviewed ? ` · last reviewed ${shown.last_reviewed}` : ""}</p>
             {shown.description && <p className="small">{shown.description}</p>}
             {shown.evidence && <p className="small muted">Evidence: {shown.evidence}</p>}
+            {onStudy && pinned === shown.id && <button className="chip" onClick={() => onStudy(shown.id)}>Study this</button>}
           </>
-        ) : <p className="small muted">Hover or tap a tile to see the subtopic.</p>}
+        ) : <p className="small muted">Hover over a tile to see the subtopic. Tap one to study it.</p>}
       </div>
     </section>
   );

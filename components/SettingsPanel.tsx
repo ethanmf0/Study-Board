@@ -1,12 +1,13 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { api } from "./api";
+import { api, MODULE_NAMES } from "./api";
 
 type Status = {
   env: { database: boolean; moodleToken: boolean; timetable: boolean; passcode: boolean; cronSecret: boolean;
     sheet?: { id: boolean; account: string | null };
     email: { enabled: boolean; provider: string; configured: boolean; toSet: boolean; time: string } };
   counts?: Record<string, number>; site?: { sitename?: string; functions?: string[]; missingFunctions?: string[] } | null;
+  texts?: { read: number; failed: number }; notes?: { at: string; modules: Record<string, { sections?: number; error?: string }> } | null;
   lastTick?: { at: string } | null;
   lastSheet?: ({ at: string } & Record<string, unknown>) | null;
   runs?: { id: number; kind: string; trigger: string; started_at: string; status: string; errors: unknown[]; change_count: number }[];
@@ -24,10 +25,11 @@ export default function SettingsPanel() {
   const [bg, setBg] = useState("");
   const [days, setDays] = useState<string[]>([]);
   const [hours, setHours] = useState({ start: "09:00", end: "21:00" });
+  const [docs, setDocs] = useState<Record<string, string>>({});
   const load = useCallback(() => {
     api<Status>("/api/status").then(setS).catch((e) => setMsg(e.message));
-    api<{ student_profile: { background: string }; study_days: string[] | null; study_hours: { start: string; end: string } }>("/api/settings")
-      .then((r) => { setBg(r.student_profile.background); setDays(r.study_days ?? DAY_NAMES); setHours(r.study_hours); }).catch(() => {});
+    api<{ note_docs?: Record<string, string>; student_profile: { background: string }; study_days: string[] | null; study_hours: { start: string; end: string } }>("/api/settings")
+      .then((r) => { setDocs(r.note_docs ?? {}); setBg(r.student_profile.background); setDays(r.study_days ?? DAY_NAMES); setHours(r.study_hours); }).catch(() => {});
   }, []);
   useEffect(() => { load(); }, [load]);
   const act = async (label: string, fn: () => Promise<unknown>) => {
@@ -51,7 +53,7 @@ export default function SettingsPanel() {
           <button disabled={busy || !e.moodleToken} onClick={() => act("Moodle sync", () => api("/api/sync", { method: "POST", json: { what: "moodle" } }))}>Sync Moodle now</button>
           <button disabled={busy || !e.timetable} onClick={() => act("Timetable sync", () => api("/api/sync", { method: "POST", json: { what: "timetable" } }))}>Sync timetable</button>
         </div>
-        {msg && !msg.startsWith("Sheet sync") && <p className="small">{msg}</p>}
+        {msg && !/^(Sheet sync|Notes)/.test(msg) && <p className="small">{msg}</p>}
       </section>
 
       <section className="card">
@@ -63,6 +65,25 @@ export default function SettingsPanel() {
           <button disabled={busy || !e.sheet?.id || !e.sheet?.account} onClick={() => act("Sheet sync", () => api("/api/sync", { method: "POST", json: { what: "sheet" } }))}>Sync sheet now</button>
         </div>
         {msg.startsWith("Sheet sync") && <p className="small">{msg}</p>}
+      </section>
+
+      <section className="card" id="notes">
+        <h3>Your Google Docs notes</h3>
+        <p className="small">Paste the link to each doc. Matching parts of your notes then show beside each subtopic in Study, and update as you edit.</p>
+        {e.sheet?.account && <p className="small">Share each doc with this email as <b>Viewer</b>: <code>{e.sheet.account}</code></p>}
+        <div className="form">
+          {Object.entries(MODULE_NAMES).map(([m, name]) => (
+            <label key={m}>{name}
+              <input type="text" value={docs[m] ?? ""} placeholder="https://docs.google.com/document/d/…" onChange={(ev) => setDocs({ ...docs, [m]: ev.target.value })} />
+              {docs[m] && s.notes?.modules[m] && <span className={s.notes.modules[m].error ? "error" : ""}>{s.notes.modules[m].error ?? `${s.notes.modules[m].sections} sections read`}</span>}
+            </label>))}
+        </div>
+        <button className="rec" disabled={busy || !e.sheet?.account} onClick={() => act("Notes", async () => {
+          await api("/api/settings", { method: "PATCH", json: { note_docs: docs } });
+          return api("/api/sync", { method: "POST", json: { what: "notes" } });
+        })}>Save and read notes</button>
+        {msg.startsWith("Notes") && <p className="small">{msg}</p>}
+        {s.texts && <p className="small muted">Moodle files read for Study: {s.texts.read}{s.texts.failed ? ` · ${s.texts.failed} could not be read` : ""}</p>}
       </section>
 
       <section className="card">
@@ -108,6 +129,7 @@ function summarise(r: unknown): string {
   if (!r || typeof r !== "object") return "";
   const o = r as Record<string, unknown>;
   if (o.sheet && typeof o.sheet === "object") { const m = o.sheet as Record<string, unknown>; return m.status === "ok" ? `Rows read: ${JSON.stringify(m.stats)}`.slice(0, 200) : String(m.error ?? m.status); }
+  if (o.notes && typeof o.notes === "object") return Object.entries(o.notes as Record<string, { sections?: number; error?: string }>).map(([m, v]) => `${MODULE_NAMES[m] ?? m}: ${v.error ?? `${v.sections} sections`}`).join(" · ") || "No docs linked.";
   if (o.moodle && typeof o.moodle === "object") { const m = o.moodle as Record<string, unknown>; return `${m.status ?? ""} ${JSON.stringify(m.stats ?? {})}`.slice(0, 200); }
   return JSON.stringify(o).slice(0, 200);
 }

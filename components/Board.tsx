@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { BoardData } from "@/lib/board";
 import { DayView, WeekView } from "./Calendar";
+import Study from "./Study";
 import Revise from "./Revise";
 import Lectures from "./Lectures";
 import Plan from "./Plan";
@@ -22,6 +23,7 @@ const SUBTITLE: Record<Tab, string> = {
   Progress: "Notes, understanding, practice and deadlines at a glance",
   Week: "Classes and deadlines for the week",
   Assessments: "Every assessment, with dates and status",
+  Study: "Every subtopic, with an explanation, a test, your slides and your notes",
   Lectures: "Lecture slides from Moodle and their notes",
   Revise: "Notes, flashcards, questions and quizzes",
   Topics: "Your subtopic ratings and topic tracker",
@@ -43,11 +45,13 @@ function useTicks(key: string) {
 export default function Board({ data, revision }: { data: BoardData; revision: RevisionIndexItem[] }) {
   const db = data.mode === "database";
   const [tab, setTabState] = useState<Tab>("Today");
+  const [subtopic, setSubtopic] = useState<number | null>(null);
   const [openLecture, setOpenLecture] = useState<string | null>(null);
   useEffect(() => {
     const sp = new URLSearchParams(location.search);
     const t = sp.get("tab");
     if (t && (TABS as readonly string[]).includes(t)) setTabState(t as Tab);
+    if (Number(sp.get("subtopic"))) setSubtopic(Number(sp.get("subtopic")));
     if (sp.get("lecture")) setOpenLecture(sp.get("lecture"));
   }, []);
   const setTab = (t: Tab) => {
@@ -55,8 +59,15 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
     const u = new URL(location.href);
     u.searchParams.set("tab", t);
     if (t !== "Revise") u.searchParams.delete("lecture");
+    if (t !== "Study") { u.searchParams.delete("subtopic"); setSubtopic(null); }
     history.replaceState(null, "", u);
   };
+  const openSubtopic = useCallback((id: number | null) => {
+    setSubtopic(id);
+    const u = new URL(location.href);
+    if (id) u.searchParams.set("subtopic", String(id)); else u.searchParams.delete("subtopic");
+    history.replaceState(null, "", u);
+  }, []);
   const [done, toggle] = useTicks("sb_ticks");
   const upcoming = data.deadlines.filter((d) => daysUntil(d.due) >= 0);
   const next = upcoming[0];
@@ -117,9 +128,10 @@ export default function Board({ data, revision }: { data: BoardData; revision: R
       {tab === "Progress" && (db ? <Progress /> : <NeedsDb what="Progress charts" />)}
       {tab === "Week" && <WeekView data={data} />}
       {tab === "Assessments" && (db ? <Assessments /> : <LiveDeadlines data={data} />)}
+      {tab === "Study" && (db ? <Study initial={subtopic} onTopic={openSubtopic} /> : <NeedsDb what="Study pages" />)}
       {tab === "Lectures" && <Lectures onOpenNote={(id) => { setOpenLecture(id); setTab("Revise"); }} />}
       {tab === "Revise" && <Revise weeks={revision} initial={openLecture} db={db} />}
-      {tab === "Topics" && (db ? <><Heatmaps /><Topics onOpenLecture={(id) => { setOpenLecture(id); setTab("Revise"); }} /></> : <NeedsDb what="Topic and mastery tracking" />)}
+      {tab === "Topics" && (db ? <><Heatmaps onStudy={(id) => { setTab("Study"); openSubtopic(id); }} /><Topics onOpenLecture={(id) => { setOpenLecture(id); setTab("Revise"); }} /></> : <NeedsDb what="Topic and mastery tracking" />)}
       {tab === "Readings" && (db ? <Readings /> : <LiveReadings data={data} />)}
       {tab === "Marks" && <Marks data={data} />}
       {tab === "More" && (db ? <More data={data} /> : <NeedsDb what="Office hours and commitments" />)}

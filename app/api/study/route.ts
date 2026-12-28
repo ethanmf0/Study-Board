@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { studyList, studyTopic, studyTest, studySearch } from "@/lib/study";
+import { pendingTexts } from "@/lib/sync/text-sync";
 import { handle, ok, bad } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +14,5 @@ export const GET = handle(async (req: NextRequest) => {
   if (p.get("id")) return (await studyTopic(Number(p.get("id")) || 0).then((t) => (t ? ok(t) : bad("No such subtopic", 404))));
   if (p.get("test")) return ok(await studyTest(p.get("test")!, p.get("topic") || null, Number(p.get("n")) || 10));
   if (p.get("search")?.trim()) return ok(await studySearch(p.get("search")!.trim(), p.get("module") || null));
-  return ok(await studyList());
+  return ok({ ...(await studyList()), unread: process.env.MOODLE_TOKEN?.trim() ? await pendingTexts() : 0 });
 });

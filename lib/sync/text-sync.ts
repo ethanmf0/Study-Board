@@ -20,7 +20,17 @@ export async function pendingTexts(): Promise<number> {
 // Postgres cannot store NUL characters, which some PDFs contain.
 export const cleanText = (s: string) => s.replace(/\u0000/g, "").replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "").trim();
 
+/** One reader at a time, so an open tab and the scheduled run never store the same file twice. */
 export async function syncTexts(deadline: number) {
+  const sql = db();
+  const [mine] = await sql`insert into settings (key, value) values ('text_lock', 'true') on conflict (key) do update set updated_at = now()
+    where settings.updated_at < now() - interval '6 minutes' returning key`;
+  if (!mine) return { read: 0, failed: 0, left: await pendingTexts() };
+  try { return await readPending(deadline); }
+  finally { await sql`delete from settings where key = 'text_lock'`; }
+}
+
+async function readPending(deadline: number) {
   const sql = db();
   const queue = [...await sql`select r.id, r.module_code, r.week, r.item_name, r.filename, r.fileurl, r.timemodified ${pending()}
     order by coalesce(t.attempts, 0), (r.module_code <> 'SOCS0030'), r.filesize nulls last`];

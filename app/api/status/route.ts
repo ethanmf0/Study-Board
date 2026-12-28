@@ -15,6 +15,10 @@ export const GET = handle(async () => {
   };
   if (!hasDb()) return ok({ env });
   const sql = db();
+  const [texts, notes] = await Promise.all([
+    sql`select count(*) filter (where error is null)::int as read, count(*) filter (where error is not null)::int as failed from resource_texts`,
+    getSetting("last_notes_sync", null),
+  ]);
   const [runs, logs, lectures, jobs, emails, counts, site, lastTick, lastSheet] = await Promise.all([
     sql`select id, kind, trigger, started_at, finished_at, status, stats, errors, jsonb_array_length(changes) as change_count from sync_runs order by id desc limit 15`,
     sql`select at, level, scope, message from app_log where level <> 'info' order by id desc limit 25`,
@@ -27,5 +31,5 @@ export const GET = handle(async () => {
       (select count(*) from timetable_events)::int as classes`,
     getSetting("moodle_site", null), getSetting("last_tick", null), getSetting("last_sheet_sync", null),
   ]);
-  return ok({ env, counts: counts[0], site, lastTick, lastSheet, runs, logs, lectures, jobs, emails });
+  return ok({ texts: texts[0], notes,  env, counts: counts[0], site, lastTick, lastSheet, runs, logs, lectures, jobs, emails });
 });

@@ -101,3 +101,13 @@ Claude through the connector.
 
 - `npm test`: unit tests (classification, week/lecture parsing, grouping, note parser and quality gate, planner and London time, mastery suggestions, ICS, redaction, module mapping).
 - `TEST_DATABASE_URL=… npm run test:integration`: a fake Moodle web service (clearly labelled fixtures) + a throwaway Postgres; checks module filtering, classification, missing-function handling, change detection, overrides, soft removal, note saving → topics, mastery never auto-changing, plan idempotency and MCP tools.
+
+## Study pages
+
+`Study` has one page per subtopic from the topic sheet: a short explanation, practice questions, the matching slide pages and the matching parts of the student's own notes.
+
+- **File text**: `lib/sync/text-sync.ts` reads each Moodle PDF, PPTX and DOCX (up to 30 MB) into `study_pages`, one row per page. It runs at the end of every automation tick and whenever Study is opened with files still unread. Changed files are read again.
+- **Notes**: `lib/sync/notes-sync.ts` copies one Google Doc per module, split by tab and heading. Links are set in Settings. The docs must be shared with the service account as Viewer, and the Google Docs API must be on in the same Google Cloud project as the topic sheet.
+- **Matching** is Postgres full-text search on the subtopic's name and description, favouring the same teaching week and lecture slides (`lib/study.ts`).
+- **Questions** live in `practice_questions` and explanations in `subtopic_guides`. They are loaded with the SQL function `import_practice(text)`, whose format is described in `db/migrations/004_study.sql`. Do not commit them: this repository is public.
+- **Answers** are stored in `attempts` with `item_ref = 'bank:<question id>'`. They never change the student's own ratings.

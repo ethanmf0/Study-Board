@@ -3,22 +3,22 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   LayoutDashboard, BarChart3, CalendarDays, ClipboardList, Presentation, GraduationCap, Grid3x3,
-  BookOpen, Award, LayoutList, Settings, Search, Menu, X, type LucideIcon,
+  BookOpen, Award, LayoutList, Settings, Search, Menu, Target, X, type LucideIcon,
 } from "lucide-react";
 
-export const TABS = ["Today", "Progress", "Week", "Assessments", "Lectures", "Revise", "Topics", "Readings", "Marks", "More"] as const;
+export const TABS = ["Today", "Progress", "Week", "Assessments", "Study", "Lectures", "Revise", "Topics", "Readings", "Marks", "More"] as const;
 export type Tab = (typeof TABS)[number];
 
 const ICON: Record<Tab, LucideIcon> = {
-  Today: LayoutDashboard, Progress: BarChart3, Week: CalendarDays, Assessments: ClipboardList, Lectures: Presentation,
+  Today: LayoutDashboard, Progress: BarChart3, Week: CalendarDays, Assessments: ClipboardList, Study: Target, Lectures: Presentation,
   Revise: GraduationCap, Topics: Grid3x3, Readings: BookOpen, Marks: Award, More: LayoutList,
 };
 const GROUPS: { label: string; items: Tab[] }[] = [
   { label: "Menu", items: ["Today", "Progress", "Week", "Assessments"] },
-  { label: "Study", items: ["Lectures", "Revise", "Topics", "Readings"] },
+  { label: "Study", items: ["Study", "Lectures", "Revise", "Topics", "Readings"] },
   { label: "Record", items: ["Marks", "More"] },
 ];
-const BOTTOM: Tab[] = ["Today", "Progress", "Revise", "Topics"];
+const BOTTOM: Tab[] = ["Today", "Study", "Progress", "Topics"];
 
 export function Logo() {
   return <span className="logo" aria-hidden><svg viewBox="0 0 40 40" width="18" height="18" fill="currentColor"><rect width="18" height="18" rx="5" opacity=".6" /><rect x="22" width="18" height="18" rx="5" /><rect y="22" width="18" height="18" rx="5" opacity=".32" /><rect x="22" y="22" width="18" height="18" rx="5" opacity=".6" /></svg></span>;
