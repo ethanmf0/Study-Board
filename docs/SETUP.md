@@ -123,3 +123,12 @@ Integration tests need a throwaway Postgres (they drop and recreate its schema):
 ```bash
 TEST_DATABASE_URL=postgres://postgres@localhost:5432/studyboard_test npm run test:integration
 ```
+
+## Link your Google Docs notes (optional)
+
+Uses the same service account as the topic sheet.
+
+1. Open https://console.cloud.google.com/apis/library/docs.googleapis.com, check that the project shown at the top is the one you made for the topic sheet, and press **Enable**.
+2. On the board, open **Settings** and find **Your Google Docs notes**. Copy the email shown there.
+3. Open each notes doc in Google Docs, press **Share**, paste the email, choose **Viewer**, and press **Send**.
+4. Paste each doc's link into its module's box in Settings and press **Save and read notes**.
